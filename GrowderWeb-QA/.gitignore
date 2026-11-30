@@ -3,3 +3,8 @@ test-results/
 playwright-report/
 allure-results/
 allure-report/
+AGENTS.md
+MEMORY.md
+CLAUDE.md
+.playwright-mcp/
+.env
