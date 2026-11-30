@@ -14,8 +14,12 @@ import { Urls } from '../enum/Urls';
 import { exigirDatoCliente } from '../resource/DatosCliente';
 import { ControlledAction } from '../utils/ControlledAction';
 
+// Direcciones de produccion: ninguna prueba puede ejecutarse contra ellas
+const dominiosProduccion = ['sumatecl.vercel.app', 'prueba1-seven-sigma.vercel.app'];
+
 // Fixture centralizado para inyectar Page Objects en cada prueba (POM)
 export const test = baseTest.extend<{
+  entornoQA: void;
   homePage: HomePage;
   productDetailPage: ProductDetailPage;
   confirmacionPagoPage: ConfirmacionPagoPage;
@@ -27,6 +31,16 @@ export const test = baseTest.extend<{
   cartDrawerPage: CartDrawerPage;
   adminPage: AdminPage;
 }>({                                                                                                                                                                                                                                                                                              
+  // Se ejecuta en todas las pruebas, tambien en las que extienden este test
+  entornoQA: [async ({ baseURL }, use) => {
+    if (!process.env.BASE_URL || !baseURL || process.env.GROWDER_QA_ISOLATED !== '1') {
+      throw new Error('Define BASE_URL y GROWDER_QA_ISOLATED=1 solo después de verificar el aislamiento de QA.');
+    }
+    if (dominiosProduccion.includes(new URL(baseURL).hostname)) {
+      throw new Error('El despliegue de producción de GROWDER no es un entorno QA.');
+    }
+    await use();
+  }, { auto: true }],
   homePage: async ({ page }, use) => {
     const home = new HomePage(page);
     await use(home);
@@ -80,20 +94,10 @@ const credencialesCliente = {
 } as const;
 
 export const testCliente = test.extend<{
-  entornoCliente: void;
   iniciarSesionCliente: (cuenta?: CuentaCliente) => ReturnType<LoginPage['iniciarSesion']>;
   agregarProductoAlCarrito: () => ReturnType<CartDrawerPage['verificarCarritoConProducto']>;
   adjuntarCaptura: (nombre: string) => ReturnType<typeof ControlledAction.adjuntarCaptura>;
 }>({
-  entornoCliente: [async ({ baseURL }, use) => {
-    if (!process.env.BASE_URL || !baseURL || process.env.GROWDER_QA_ISOLATED !== '1') {
-      throw new Error('Define BASE_URL y GROWDER_QA_ISOLATED=1 solo después de verificar el aislamiento de QA.');
-    }
-    if (new URL(baseURL).hostname === 'prueba1-seven-sigma.vercel.app') {
-      throw new Error('El despliegue de producción de GROWDER no es un entorno QA.');
-    }
-    await use();
-  }, { auto: true }],
   iniciarSesionCliente: async ({ page, homePage, loginPage }, use) => {
     await use(async (cuenta = 'principal') => {
       const [variableEmail, variableClave] = credencialesCliente[cuenta];

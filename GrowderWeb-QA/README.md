@@ -4,6 +4,10 @@ La [matriz de trazabilidad](Flujos%20Automatizados%20GROWDER.xlsx) describe los 
 
 La cobertura prioriza adecuación funcional y seguridad (ISO/IEC 25010:2023). ISTQB CTFL orienta la priorización por riesgo, las particiones de equivalencia y las transiciones de estado. Los casos de sesión y acceso en la interfaz se trazan a OWASP Top 10:2025 A07 y A01, respectivamente.
 
+## Control de entorno
+
+Todas las pruebas, de cliente y de administración, exigen `BASE_URL` y `GROWDER_QA_ISOLATED=1`, y se detienen si la dirección es la de producción. El control no comprueba qué base de datos usa la aplicación: declara el aislamiento solo después de verificarlo.
+
 ## Ejecutar el módulo de cliente
 
 Desde `GrowderWeb-QA`, instala con `npm ci` y `npx playwright install chromium`. Configura estas variables en tu entorno o en las variables protegidas de GitLab:
