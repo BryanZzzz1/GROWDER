@@ -89,8 +89,9 @@ export class CheckoutPage implements OnInit {
 
   calcularTotales() {
     this.totalProductos = this.carrito.reduce((acc, prod) => acc + (prod.precio * (prod.cantidad || 1)), 0);
-    this.iva = Math.round(this.totalProductos * 0.19);
-    this.totalFinal = this.totalProductos + this.iva + this.costoEnvioFijo;
+    // Los precios ya incluyen IVA: se desglosa, no se suma
+    this.iva = Math.round(this.totalProductos - this.totalProductos / 1.19);
+    this.totalFinal = this.totalProductos + this.costoEnvioFijo;
   }
 
   async procesarPago() {

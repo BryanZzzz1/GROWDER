@@ -46,6 +46,7 @@ export class ProductService {
         .from('producto')
         .select('*')
         .eq('idproducto', id)
+        .eq('activo', true)
         .single();
       if (error) throw error;
       return data;

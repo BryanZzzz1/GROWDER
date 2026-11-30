@@ -58,7 +58,7 @@ export class FavoritesService {
       .from('favoritos').select('idproducto').eq('user_id', uid).order('created_at', { ascending: false });
     const ids = (favs || []).map((f: any) => f.idproducto);
     if (!ids.length) return [];
-    const { data } = await this.supabase.client.from('producto').select('*').in('idproducto', ids);
+    const { data } = await this.supabase.client.from('producto').select('*').in('idproducto', ids).eq('activo', true);
     const orden = new Map<number, number>(ids.map((id: number, i: number) => [id, i]));
     return ((data || []) as Productos[]).sort((a, b) => (orden.get(a.idproducto)! - orden.get(b.idproducto)!));
   }

@@ -16,7 +16,7 @@ const PRESET_IDENTIDAD =
 
 const PRESET_CONOCIMIENTO =
   'Datos de la tienda: despacho a todo Chile con tarifa plana de $2.650 CLP, entrega en 24 a 48 horas hábiles. Los precios publicados ' +
-  'son netos y se suma IVA 19% al pagar. Medios de pago: Webpay Plus (crédito/débito) y Mercado Pago. Curado del mate de calabaza: ' +
+  'incluyen IVA (19%); al pagar solo se agrega el despacho. Medios de pago: Webpay Plus (crédito/débito) y Mercado Pago. Curado del mate de calabaza: ' +
   'llenar con yerba usada húmeda, dejar reposar 24 h, repetir una vez y no lavar con detergente. Los pedidos se ven en Mi Cuenta > Mis Pedidos.';
 
 const CANDADO =

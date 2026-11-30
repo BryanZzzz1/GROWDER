@@ -27,7 +27,7 @@ export class AyudaPage implements OnInit {
   faqs = [
     { icon: 'bicycle-outline', pregunta: '¿Cuánto cuesta y cuánto tarda el despacho?', respuesta: 'El envío tiene tarifa plana de $2.650 CLP a todo Chile y el despacho toma entre 24 y 48 horas hábiles.' },
     { icon: 'card-outline', pregunta: '¿Qué medios de pago aceptan?', respuesta: 'Aceptamos Webpay Plus (tarjetas de crédito y débito) y Mercado Pago. El pago se realiza en un entorno seguro.' },
-    { icon: 'receipt-outline', pregunta: '¿Los precios incluyen IVA?', respuesta: 'Los precios publicados son netos. Al finalizar la compra verás el desglose con el IVA (19%) y el costo de envío.' },
+    { icon: 'receipt-outline', pregunta: '¿Los precios incluyen IVA?', respuesta: 'Sí, los precios publicados incluyen IVA. Al finalizar la compra verás el desglose del IVA (19%) y el costo de envío.' },
     { icon: 'cube-outline', pregunta: '¿Cómo reviso el estado de mi pedido?', respuesta: 'Ve a Mi Cuenta > Mis Pedidos. Allí verás cada compra y, en "Ver detalle", el seguimiento de tu envío.' },
     { icon: 'cafe-outline', pregunta: '¿Cómo curo mi mate?', respuesta: 'Llénalo con yerba usada húmeda, déjalo reposar 24 horas y repite el proceso una vez más. Evita lavarlo con detergente.' },
     { icon: 'lock-closed-outline', pregunta: '¿Cómo cambio mi contraseña?', respuesta: 'En Mi Cuenta, entra a Seguridad e ingresa tu nueva contraseña. Si la olvidaste, usa "Recuperar contraseña" en el inicio de sesión.' },

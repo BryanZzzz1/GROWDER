@@ -103,7 +103,7 @@ export class PagoExitoPage implements OnInit {
       }
 
       // 2. Calcular el IVA matemáticamente (ya que no está en la BD)
-      const iva = Math.round(pedido.subtotal * 0.19);
+      const iva = Math.round(pedido.subtotal - pedido.subtotal / 1.19);
 
       // 3. Formatear la dirección
       const direccionCompleta = `${pedido.direccion}, ${pedido.depto ? 'Depto ' + pedido.depto + ', ' : ''}${pedido.comuna}, ${pedido.region}`;
