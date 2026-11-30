@@ -1,14 +1,21 @@
 import { MercadoPagoConfig, Preference } from 'mercadopago';
 import { NextResponse } from 'next/server';
+import { obtenerPedidoCobrable } from '@/src/lib/server/pedidoCobrable';
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
-    
-    const client = new MercadoPagoConfig({ 
-      accessToken: process.env.MP_ACCESS_TOKEN || '' 
+    const { codigoPedido } = await request.json();
+
+    // El monto se recalcula en el servidor
+    const cobro = await obtenerPedidoCobrable(codigoPedido);
+    if (!cobro.ok) {
+      return NextResponse.json({ error: cobro.error }, { status: cobro.status });
+    }
+
+    const client = new MercadoPagoConfig({
+      accessToken: process.env.MP_ACCESS_TOKEN || ''
     });
-    
+
     const preference = new Preference(client);
 
     let baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000';
@@ -18,18 +25,20 @@ export async function POST(request: Request) {
 
     const response = await preference.create({
       body: {
+        // Permite verificar después a qué pedido pertenece cada pago
+        external_reference: cobro.codigoPedido,
         items: [
           {
-            id: body.buyOrder,
+            id: cobro.codigoPedido,
             title: 'Compra en SuMateCL',
             quantity: 1,
-            unit_price: Number(body.amount),
+            unit_price: cobro.total,
           }
         ],
         back_urls: {
-          success: `${baseUrl}/pago/exito?orden=${body.buyOrder}&monto=${body.amount}`,
-          failure: `${baseUrl}/pago/fracaso?motivo=rechazado&orden=${body.buyOrder}`,
-          pending: `${baseUrl}/pago/fracaso?motivo=pendiente&orden=${body.buyOrder}`
+          success: `${baseUrl}/pago/exito?orden=${cobro.codigoPedido}&monto=${cobro.total}`,
+          failure: `${baseUrl}/pago/fracaso?motivo=rechazado&orden=${cobro.codigoPedido}`,
+          pending: `${baseUrl}/pago/fracaso?motivo=pendiente&orden=${cobro.codigoPedido}`
         },
         auto_return: 'approved',
       }

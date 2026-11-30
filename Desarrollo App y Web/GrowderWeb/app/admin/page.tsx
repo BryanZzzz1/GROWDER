@@ -445,7 +445,7 @@ export default function AdminPage() {
       let idProd = editingId;
       const categoriaFinal = categoria.trim() || "Mates Artesanales";
 
-      const payloadCompleto = { nombre: nombre.trim(), descripcion: descripcion.trim(), precio: precioNum, cantidad: cantidadNum, foto: fotoPrincipal, activo: true, categoria: categoriaFinal, categoria_id: categoriaId };
+      const payloadCompleto = { nombre: nombre.trim(), descripcion: descripcion.trim(), precio: precioNum, cantidad: cantidadNum, foto: fotoPrincipal, categoria: categoriaFinal, categoria_id: categoriaId };
 
       if (editingId) {
         const resUpdate = await supabase.from("producto").update(payloadCompleto).eq("idproducto", editingId);
@@ -458,12 +458,13 @@ export default function AdminPage() {
         if (errorUpdate) throw errorUpdate;
         await supabase.from("imagenes").delete().eq("productoid", editingId);
       } else {
-        const resInsert = await supabase.from("producto").insert([payloadCompleto]).select();
+        // Solo un producto nuevo nace activo; editar no cambia su estado
+        const resInsert = await supabase.from("producto").insert([{ ...payloadCompleto, activo: true }]).select();
         let errorInsert = resInsert.error;
         let dataInsert = resInsert.data;
         if (errorInsert && errorInsert.message && errorInsert.message.includes("categoria_id")) {
           const { categoria_id: _cid, ...payloadSinId } = payloadCompleto;
-          const retry = await supabase.from("producto").insert([payloadSinId]).select();
+          const retry = await supabase.from("producto").insert([{ ...payloadSinId, activo: true }]).select();
           errorInsert = retry.error;
           dataInsert = retry.data;
         }
@@ -487,25 +488,41 @@ export default function AdminPage() {
     }
   };
 
-  const requestDelete = async (id: number) => {
+  // RN09: los productos no se borran, se desactivan para conservar su historial
+  const cambiarEstadoProducto = async (id: number, activo: boolean) => {
+    const { data, error } = await supabase.from("producto").update({ activo }).eq("idproducto", id).select("idproducto");
+    // Si RLS bloquea la escritura no hay error, solo cero filas afectadas
+    if (error || !data?.length) throw error ?? new Error("No se actualizó ningún producto");
+  };
+
+  const requestDeactivate = async (id: number) => {
     if (pendingDeleteId !== id) {
       setPendingDeleteId(id);
-      setStatus('Pulsa "Confirmar" para eliminar el producto permanentemente.', "info");
+      setStatus('Pulsa "Confirmar" para desactivar el producto. Dejará de mostrarse en la tienda.', "info");
       return;
     }
 
     try {
-      await supabase.from("imagenes").delete().eq("productoid", id);
-      const { error } = await supabase.from("producto").delete().eq("idproducto", id);
-      if (error) throw error;
+      await cambiarEstadoProducto(id, false);
 
       setPendingDeleteId(null);
       if (editingId === id) resetForm();
-      setStatus("Producto eliminado correctamente.", "success");
+      setStatus("Producto desactivado correctamente.", "success");
       await cargarProductos();
     } catch (err) {
-      console.error("Error al eliminar:", err);
-      setStatus("No se pudo eliminar el producto.", "error");
+      console.error("Error al desactivar:", err);
+      setStatus("No se pudo desactivar el producto.", "error");
+    }
+  };
+
+  const reactivarProducto = async (id: number) => {
+    try {
+      await cambiarEstadoProducto(id, true);
+      setStatus("Producto reactivado correctamente.", "success");
+      await cargarProductos();
+    } catch (err) {
+      console.error("Error al reactivar:", err);
+      setStatus("No se pudo reactivar el producto.", "error");
     }
   };
 
@@ -561,7 +578,8 @@ export default function AdminPage() {
             }}
             onEditProducto={beginEdit}
             pendingDeleteId={pendingDeleteId}
-            onDeleteProducto={requestDelete}
+            onDeactivateProducto={requestDeactivate}
+            onReactivateProducto={reactivarProducto}
           />
         )}
 

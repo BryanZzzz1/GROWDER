@@ -1,56 +1,37 @@
 'use client';
 
-import { useEffect, Suspense, useRef, useState } from 'react';
+import { useEffect, Suspense, useRef } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { usarCarrito } from '@/app/datoscarro/estadocarro';
-import { supabase } from '@/src/lib/supabase';
+import { useConfirmacionPago } from './components/useConfirmacionPago';
+import { PagoPendienteVerificacion } from './components/PagoPendienteVerificacion';
 
 function ExitoContent() {
   const searchParams = useSearchParams();
-  const orden = searchParams.get('orden');
-  const monto = searchParams.get('monto');
   const tokenWs = searchParams.get('token_ws');
   const paymentId = searchParams.get('payment_id');
 
+  const confirmacion = useConfirmacionPago(tokenWs, paymentId);
+  const aprobado = confirmacion.fase === 'aprobado';
+
+  // En Mercado Pago el pedido y el monto salen del pago verificado, no de la URL
+  const orden = (confirmacion.fase === 'aprobado' && confirmacion.orden) || searchParams.get('orden');
+  const monto = (confirmacion.fase === 'aprobado' && confirmacion.monto) || searchParams.get('monto');
+  const metodoPago = tokenWs ? 'Webpay Plus' : 'Mercado Pago';
+
   const { limpiarCarrito } = usarCarrito();
   const carritoYaLimpiado = useRef(false);
-  const [metodoPago, setMetodoPago] = useState("Webpay Plus");
 
   useEffect(() => {
+    if (!aprobado) return;
+
     if (limpiarCarrito && !carritoYaLimpiado.current) {
       limpiarCarrito();
       carritoYaLimpiado.current = true;
     }
-
-    if (orden) {
-      if (paymentId && !tokenWs) {
-        // Retorno de Mercado Pago: confirmamos el pedido con el RPC
-        supabase.rpc('confirmar_pago_pedido', { p_codigo_pedido: orden })
-          .then(({ error }) => {
-            if (error) {
-              console.error('Error al confirmar pedido MP:', error);
-            } else {
-              // ---- AGREGADO: Disparar correo de confirmación de pago ----
-              fetch('/api/email/confirmacion-pago', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ codigo_pedido: orden }),
-              }).catch((err) => console.error('Error al enviar correo MP:', err));
-              // -----------------------------------------------------------
-            }
-          });
-      }
-
-      if (typeof window !== 'undefined') {
-        sessionStorage.removeItem('sumate_reserva_activa');
-      }
-    }
-
-    if (paymentId && !tokenWs) {
-      setMetodoPago("Mercado Pago");
-    }
-  }, [limpiarCarrito, orden, paymentId, tokenWs]);
+    sessionStorage.removeItem('sumate_reserva_activa');
+  }, [aprobado, limpiarCarrito]);
 
   const formatearPrecio = (valor: string | null) => {
     if (!valor) return '';
@@ -60,6 +41,8 @@ function ExitoContent() {
       maximumFractionDigits: 0,
     }).format(Number(valor));
   };
+
+  if (!aprobado) return <PagoPendienteVerificacion confirmacion={confirmacion} />;
 
   return (
     <div className="site-shell min-h-screen flex flex-col bg-[#f8f3e9]">

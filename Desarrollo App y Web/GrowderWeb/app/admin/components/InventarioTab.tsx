@@ -10,7 +10,8 @@ interface InventarioTabProps {
   onAddProducto: () => void;
   onEditProducto: (producto: Producto) => void;
   pendingDeleteId: number | null;
-  onDeleteProducto: (id: number) => void;
+  onDeactivateProducto: (id: number) => void;
+  onReactivateProducto: (id: number) => void;
 }
 
 export function InventarioTab({
@@ -22,7 +23,8 @@ export function InventarioTab({
   onAddProducto,
   onEditProducto,
   pendingDeleteId,
-  onDeleteProducto,
+  onDeactivateProducto,
+  onReactivateProducto,
 }: InventarioTabProps) {
   return (
     <section className="mt-8 rounded-[1.75rem] border border-stone-800/10 bg-white p-6 sm:p-8 shadow-sm">
@@ -133,6 +135,11 @@ export function InventarioTab({
                         <span className="rounded-full bg-[#e8e0d0] px-2.5 py-0.5 text-[11px] font-bold text-[#314235]">
                           {product.categoria || "Mates Artesanales"}
                         </span>
+                        {product.activo === false && (
+                          <span className="rounded-full bg-stone-200 px-2.5 py-0.5 text-[11px] font-bold text-stone-700">
+                            Desactivado
+                          </span>
+                        )}
                       </div>
                       <p className="mt-1 text-xs text-stone-600 line-clamp-1">
                         {product.descripcion}
@@ -164,17 +171,27 @@ export function InventarioTab({
                     >
                       <span>Editar</span>
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => onDeleteProducto(product.idproducto)}
-                      className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-bold transition cursor-pointer ${
-                        isPendingDelete
-                          ? "bg-[#a75632] text-white border-[#a75632]"
-                          : "border-[#a75632] text-[#a75632] hover:bg-[#a75632] hover:text-white"
-                      }`}
-                    >
-                      <span>{isPendingDelete ? "¿Confirmar?" : "Quitar"}</span>
-                    </button>
+                    {product.activo === false ? (
+                      <button
+                        type="button"
+                        onClick={() => onReactivateProducto(product.idproducto)}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-emerald-700 px-4 py-2 text-xs font-bold text-emerald-700 transition hover:bg-emerald-700 hover:text-white cursor-pointer"
+                      >
+                        <span>Reactivar</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => onDeactivateProducto(product.idproducto)}
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-bold transition cursor-pointer ${
+                          isPendingDelete
+                            ? "bg-[#a75632] text-white border-[#a75632]"
+                            : "border-[#a75632] text-[#a75632] hover:bg-[#a75632] hover:text-white"
+                        }`}
+                      >
+                        <span>{isPendingDelete ? "¿Confirmar?" : "Desactivar"}</span>
+                      </button>
+                    )}
                   </div>
                 </div>
               </article>

@@ -1,6 +1,7 @@
 'use client'
 import { useRouter } from 'next/navigation'
 import { usarCarrito } from './estadocarro'
+import { calcularIvaIncluido } from '@/src/lib/precios'
 
 export default function CarroDesplegable() {
   const router = useRouter()
@@ -66,12 +67,12 @@ export default function CarroDesplegable() {
               <span>${total.toLocaleString('es-CL')}</span>
             </div>
             <div className="flex justify-between items-center mb-4 text-sm text-[#1A1A1A]">
-              <span>IVA (19%):</span>
-              <span>${Math.round(total * 0.19).toLocaleString('es-CL')}</span>
+              <span>IVA incluido (19%):</span>
+              <span>${calcularIvaIncluido(total).toLocaleString('es-CL')}</span>
             </div>
             <div className="flex justify-between items-center mb-4 text-base font-bold text-[#1A1A1A]">
               <span>Total a pagar:</span>
-              <span className="text-[#8C7762]">${Math.round(total * 1.19).toLocaleString('es-CL')}</span>
+              <span className="text-[#8C7762]">${total.toLocaleString('es-CL')}</span>
             </div>
 
             <button

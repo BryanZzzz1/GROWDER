@@ -1,6 +1,5 @@
-import { NextResponse } from 'next/server';
 import nodemailer from 'nodemailer';
-import { supabase } from '@/src/lib/supabase'; // <-- Usa tu cliente existente
+import { crearSupabaseServidor } from './supabaseServidor';
 
 const transporter = nodemailer.createTransport({
     host: 'smtp.gmail.com',
@@ -8,27 +7,23 @@ const transporter = nodemailer.createTransport({
     secure: false, // STARTTLS
     auth: {
         user: process.env.SMTP_USER,
-        pass: process.env.SMTP_PASS, // Contraseña de aplicación de 16 caracteres
+        pass: process.env.SMTP_PASS, // Contrasena de aplicacion de 16 caracteres
     },
 });
 
-export async function POST(req: Request) {
+// Funcion interna: solo la llaman las rutas que ya verificaron el pago
+export async function enviarCorreoConfirmacion(codigoPedido: string) {
     try {
-        const { codigo_pedido } = await req.json();
-
-        if (!codigo_pedido) {
-            return NextResponse.json({ error: 'Código de pedido requerido' }, { status: 400 });
-        }
-
         // 1. Obtener la orden confirmada desde Supabase
-        const { data: pedido, error } = await supabase
+        const { data: pedido, error } = await crearSupabaseServidor()
             .from('pedidos')
             .select('*')
-            .eq('codigo_pedido', codigo_pedido)
+            .eq('codigo_pedido', codigoPedido)
             .single();
 
         if (error || !pedido) {
-            return NextResponse.json({ error: 'Pedido no encontrado' }, { status: 404 });
+            console.error('Correo no enviado, pedido no encontrado:', codigoPedido);
+            return;
         }
 
         // 2. Cálculos de IVA (19% en Chile) y Subtotales
@@ -138,10 +133,7 @@ export async function POST(req: Request) {
             subject: `Comprobante de Pago Aprobado - Pedido #${pedido.codigo_pedido}`,
             html: emailHtml,
         });
-
-        return NextResponse.json({ success: true, message: 'Correo de confirmación enviado exitosamente' });
-    } catch (err: any) {
-        console.error('Error al enviar correo de confirmación:', err);
-        return NextResponse.json({ error: err.message }, { status: 500 });
+    } catch (err) {
+        console.error('Error al enviar correo de confirmacion:', err);
     }
 }

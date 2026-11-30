@@ -6,6 +6,9 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { usarCarrito } from '@/app/datoscarro/estadocarro';
 import { useAuth } from '@/src/lib/context/AuthContext';
 import { supabase } from '@/src/lib/supabase';
+import { COSTO_ENVIO_FIJO, calcularIvaIncluido } from '@/src/lib/precios';
+import { useValidacionRegistro } from '@/app/registro/components/useValidacionRegistro';
+import { MensajeErrorCampo } from '@/app/registro/components/MensajeErrorCampo';
 
 function generarCodigoPedidoUnico(): string {
   return `SM-${Math.floor(100000 + Math.random() * 900000)}`;
@@ -30,8 +33,6 @@ const REGIONES_CHILE = [
   'Magallanes y de la Antártica Chilena',
 ];
 
-const COSTO_ENVIO_FIJO = 2650;
-
 function ConfirmacionPagoContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -47,6 +48,7 @@ function ConfirmacionPagoContent() {
   const [authTelefono, setAuthTelefono] = useState('');
   const [authCargandoSubmit, setAuthCargandoSubmit] = useState(false);
   const [authError, setAuthError] = useState('');
+  const { errores: erroresRegistro, validarDisponibilidad, detectarCorreoDuplicado, limpiarError } = useValidacionRegistro();
 
   const [nombre, setNombre] = useState('');
   const [email, setEmail] = useState('');
@@ -233,6 +235,11 @@ function ConfirmacionPagoContent() {
     setAuthCargandoSubmit(true);
     setAuthError('');
 
+    if (!(await validarDisponibilidad(authEmail, authTelefono))) {
+      setAuthCargandoSubmit(false);
+      return;
+    }
+
     const { data, error } = await supabase.auth.signUp({
       email: authEmail,
       password: authPassword,
@@ -244,6 +251,8 @@ function ConfirmacionPagoContent() {
     });
 
     setAuthCargandoSubmit(false);
+
+    if (detectarCorreoDuplicado({ data, error })) return;
 
     if (error) {
       setAuthError(error.message);
@@ -262,8 +271,8 @@ function ConfirmacionPagoContent() {
   };
 
   const totalProductos = carrito.reduce((acc, item) => acc + item.cantidad, 0);
-  const iva = Math.round(total * 0.19);
-  const totalFinal = total + iva + (carrito.length > 0 ? COSTO_ENVIO_FIJO : 0);
+  const iva = calcularIvaIncluido(total);
+  const totalFinal = total + (carrito.length > 0 ? COSTO_ENVIO_FIJO : 0);
 
   const formatearPrecio = (valor: number) => {
     return new Intl.NumberFormat('es-CL', {
@@ -290,6 +299,13 @@ function ConfirmacionPagoContent() {
     if (!comuna.trim()) nuevosErrores.comuna = 'Completa este campo';
     if (!direccion.trim()) nuevosErrores.direccion = 'Completa este campo';
     return nuevosErrores;
+  };
+
+  const manejarRechazoDePago = (status: number, mensaje: string) => {
+    // Un pedido rechazado por el servidor no se reutiliza: el siguiente intento genera otro código
+    if (status === 409 && !pedidoExistente) setNumeroPedido('');
+    alert(mensaje);
+    setProcesandoPago(false);
   };
 
   const handleConfirmarPedido = async (e: React.FormEvent) => {
@@ -356,19 +372,11 @@ function ConfirmacionPagoContent() {
         }
       }
 
-      // Si existe un pedido previo, usamos su monto total; de lo contrario usamos totalFinal
-      const montoAPagar = pedidoExistente ? pedidoExistente.total : totalFinal;
-
       if (metodoPago === 'webpay') {
         const response = await fetch('/api/webpay/create', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            amount: montoAPagar,
-            buyOrder: codigo,
-            sessionId: `sesion-${Date.now()}`,
-            returnUrl: `${window.location.origin}/api/webpay/commit`
-          })
+          body: JSON.stringify({ codigoPedido: codigo })
         });
 
         const data = await response.json();
@@ -387,17 +395,13 @@ function ConfirmacionPagoContent() {
           document.body.appendChild(form);
           form.submit();
         } else {
-          alert("Error al inicializar Webpay. Intenta nuevamente.");
-          setProcesandoPago(false);
+          manejarRechazoDePago(response.status, data.error || 'Error al inicializar Webpay. Intenta nuevamente.');
         }
       } else if (metodoPago === 'mercadopago') {
         const response = await fetch('/api/mercadopago/create', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            amount: montoAPagar,
-            buyOrder: codigo,
-          })
+          body: JSON.stringify({ codigoPedido: codigo })
         });
 
         const data = await response.json();
@@ -405,8 +409,7 @@ function ConfirmacionPagoContent() {
         if (data.url) {
           window.location.href = data.url;
         } else {
-          alert("Error al inicializar Mercado Pago. Intenta nuevamente.");
-          setProcesandoPago(false);
+          manejarRechazoDePago(response.status, data.error || 'Error al inicializar Mercado Pago. Intenta nuevamente.');
         }
       }
 
@@ -485,9 +488,17 @@ function ConfirmacionPagoContent() {
               </form>
             ) : (
               <form onSubmit={handleInlineRegistro} className="space-y-3.5">
-                <div><label className="block text-xs font-bold text-stone-700 mb-1">Correo electrónico</label><input type="email" required placeholder="correo@ejemplo.cl" value={authEmail} onChange={(e) => setAuthEmail(e.target.value)} className="w-full text-xs rounded-xl border px-3.5 py-2.5 outline-none focus:border-[#314235] transition" /></div>
+                <div>
+                  <label className="block text-xs font-bold text-stone-700 mb-1">Correo electrónico</label>
+                  <input type="email" required placeholder="correo@ejemplo.cl" value={authEmail} onChange={(e) => { setAuthEmail(e.target.value); limpiarError('correo'); }} aria-invalid={!!erroresRegistro.correo} className={`w-full text-xs rounded-xl border px-3.5 py-2.5 outline-none transition ${erroresRegistro.correo ? 'border-red-500 focus:border-red-600' : 'focus:border-[#314235]'}`} />
+                  <MensajeErrorCampo id="error-registro-correo" mensaje={erroresRegistro.correo} />
+                </div>
                 <div><label className="block text-xs font-bold text-stone-700 mb-1">Contraseña</label><input type="password" required minLength={6} placeholder="Mínimo 6 caracteres" value={authPassword} onChange={(e) => setAuthPassword(e.target.value)} className="w-full text-xs rounded-xl border px-3.5 py-2.5 outline-none focus:border-[#314235] transition" /></div>
-                <div><label className="block text-xs font-bold text-stone-700 mb-1">Teléfono de Contacto</label><input type="tel" placeholder="912345678" value={authTelefono} onChange={(e) => setAuthTelefono(e.target.value.replace(/\D/g, '').slice(0, 9))} className="w-full text-xs rounded-xl border px-3.5 py-2.5 outline-none focus:border-[#314235] transition" /></div>
+                <div>
+                  <label className="block text-xs font-bold text-stone-700 mb-1">Teléfono de Contacto</label>
+                  <input type="tel" placeholder="912345678" value={authTelefono} onChange={(e) => { setAuthTelefono(e.target.value.replace(/\D/g, '').slice(0, 9)); limpiarError('telefono'); }} aria-invalid={!!erroresRegistro.telefono} className={`w-full text-xs rounded-xl border px-3.5 py-2.5 outline-none transition ${erroresRegistro.telefono ? 'border-red-500 focus:border-red-600' : 'focus:border-[#314235]'}`} />
+                  <MensajeErrorCampo id="error-registro-telefono" mensaje={erroresRegistro.telefono} />
+                </div>
                 <button type="submit" disabled={authCargandoSubmit} className="w-full bg-[#8C7762] hover:bg-[#725F4C] disabled:opacity-60 text-white font-bold py-3 rounded-full text-xs transition shadow-md cursor-pointer">{authCargandoSubmit ? 'Creando cuenta...' : 'Crear Cuenta y Continuar'}</button>
               </form>
             )}
@@ -709,9 +720,9 @@ function ConfirmacionPagoContent() {
 
               <div className="border-t border-stone-100 pt-4 space-y-2.5 text-xs">
                 <div className="flex justify-between text-stone-600"><span>Subtotal productos:</span><span className="font-semibold text-stone-900">{formatearPrecio(pedidoExistente ? pedidoExistente.subtotal : total)}</span></div>
-                <div className="flex justify-between text-stone-600"><span>IVA (19%):</span><span className="font-semibold text-stone-900">{formatearPrecio(pedidoExistente ? Math.round(pedidoExistente.subtotal * 0.19) : iva)}</span></div>
+                <div className="flex justify-between text-stone-600"><span>IVA incluido (19%):</span><span className="font-semibold text-stone-900">{formatearPrecio(pedidoExistente ? calcularIvaIncluido(pedidoExistente.subtotal) : iva)}</span></div>
                 <div className="flex justify-between items-center text-stone-600"><div className="flex items-center gap-1.5"><span>Despacho a domicilio:</span><span className="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-1.5 py-0.5 rounded">Fijo</span></div><span className="font-bold text-emerald-800">{formatearPrecio(pedidoExistente ? pedidoExistente.costo_envio : COSTO_ENVIO_FIJO)}</span></div>
-                <div className="border-t border-stone-200 pt-3.5 mt-2 flex justify-between items-baseline"><div><span className="text-sm font-bold text-stone-900 block">Total a Pagar</span><span className="text-[10px] text-stone-500">Impuestos y despacho aplicados</span></div><span className="text-xl font-bold text-[#314235] brand-serif">{formatearPrecio(pedidoExistente ? pedidoExistente.total : totalFinal)}</span></div>
+                <div className="border-t border-stone-200 pt-3.5 mt-2 flex justify-between items-baseline"><div><span className="text-sm font-bold text-stone-900 block">Total a Pagar</span><span className="text-[10px] text-stone-500">IVA incluido y despacho aplicado</span></div><span className="text-xl font-bold text-[#314235] brand-serif">{formatearPrecio(pedidoExistente ? pedidoExistente.total : totalFinal)}</span></div>
               </div>
 
               {Object.keys(errores).length > 0 && (

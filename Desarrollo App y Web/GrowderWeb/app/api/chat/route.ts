@@ -35,7 +35,7 @@ Roles: **1 = Administrador** (acceso total), **2 = Editor / Bodeguero** (product
 Los paneles /admin y /bodega solo se ven en escritorio (pantalla ≥ 1024px).
 
 **Panel /admin (pestañas):**
-- **Inventario en tiempo real:** lista de productos con foto, precio y stock. Botones *Editar* y *Quitar* (pide confirmación). Stock crítico se marca en rojo.
+- **Inventario en tiempo real:** lista de productos con foto, precio y stock. Botones *Editar* y *Desactivar* (pide confirmación). Los productos no se borran: uno desactivado se oculta de la tienda y se recupera con *Reactivar*. Stock crítico se marca en rojo.
 - **Agregar Producto:** completar nombre, descripción, precio (CLP con IVA incluido), cantidad, categoría (si no existe se crea al escribirla) y hasta 3 fotos. Las fotos se comprimen solas a WebP (máx. 1000px). Se guarda con el botón del formulario.
 - **Gestión de Roles:** lista de usuarios; se cambia el rol con el selector y se puede suspender/activar una cuenta (al suspender vuelve a rol 3).
 - **Gestión de Pedidos:** abrir un pedido muestra su detalle; se cambia el estado, se asigna empresa de transporte y número de guía y hay botón directo a WhatsApp del cliente.

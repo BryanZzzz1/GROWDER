@@ -4,6 +4,8 @@ import { useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "@/src/lib/supabase";
+import { useValidacionRegistro } from "./components/useValidacionRegistro";
+import { MensajeErrorCampo } from "./components/MensajeErrorCampo";
 
 function RegistroForm() {
     const [email, setEmail] = useState("");
@@ -11,6 +13,7 @@ function RegistroForm() {
     const [telefono, setTelefono] = useState("");
     const [fechaNacimiento, setFechaNacimiento] = useState("");
     const [cargando, setCargando] = useState(false);
+    const { errores, validarDisponibilidad, detectarCorreoDuplicado, limpiarError } = useValidacionRegistro();
 
     const router = useRouter();
     const searchParams = useSearchParams();
@@ -19,6 +22,11 @@ function RegistroForm() {
     const handleRegistro = async (e: React.FormEvent) => {
         e.preventDefault();
         setCargando(true);
+
+        if (!(await validarDisponibilidad(email, telefono))) {
+            setCargando(false);
+            return;
+        }
 
         const { data, error } = await supabase.auth.signUp({
             email,
@@ -32,6 +40,8 @@ function RegistroForm() {
         });
 
         setCargando(false);
+
+        if (detectarCorreoDuplicado({ data, error })) return;
 
         if (error) {
             alert(error.message);
@@ -98,10 +108,16 @@ function RegistroForm() {
                             type="email"
                             placeholder="correo@ejemplo.com"
                             value={email}
-                            onChange={(e) => setEmail(e.target.value)}
+                            onChange={(e) => {
+                                setEmail(e.target.value);
+                                limpiarError("correo");
+                            }}
                             required
-                            className="w-full rounded-xl border border-stone-300 px-4 py-3 outline-none focus:border-[#8C7762] transition"
+                            aria-invalid={!!errores.correo}
+                            aria-describedby={errores.correo ? "error-correo" : undefined}
+                            className={`w-full rounded-xl border px-4 py-3 outline-none transition ${errores.correo ? 'border-red-500 focus:border-red-600' : 'border-stone-300 focus:border-[#8C7762]'}`}
                         />
+                        <MensajeErrorCampo id="error-correo" mensaje={errores.correo} />
                     </div>
 
                     <div>
@@ -132,11 +148,15 @@ function RegistroForm() {
                             onChange={(e) => {
                                 const valor = e.target.value.replace(/\D/g, "").slice(0, 9);
                                 setTelefono(valor);
+                                limpiarError("telefono");
                             }}
                             maxLength={9}
                             pattern="9[0-9]{8}"
-                            className="w-full rounded-xl border border-stone-300 px-4 py-3 outline-none focus:border-[#8C7762] transition"
+                            aria-invalid={!!errores.telefono}
+                            aria-describedby={errores.telefono ? "error-telefono" : undefined}
+                            className={`w-full rounded-xl border px-4 py-3 outline-none transition ${errores.telefono ? 'border-red-500 focus:border-red-600' : 'border-stone-300 focus:border-[#8C7762]'}`}
                         />
+                        <MensajeErrorCampo id="error-telefono" mensaje={errores.telefono} />
                     </div>
 
                     <div>

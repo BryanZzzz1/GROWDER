@@ -49,7 +49,7 @@ export default function DetalleProductoPage() {
       setCargando(true);
       try {
         // Consultamos el producto
-        const { data: prodData, error: errProd } = await supabase.from('producto').select('*').eq('idproducto', id).single();
+        const { data: prodData, error: errProd } = await supabase.from('producto').select('*').eq('idproducto', id).eq('activo', true).single();
         
         // Si Supabase no encuentra el producto, lanzamos el error para ir al catch
         if (errProd) throw errProd;

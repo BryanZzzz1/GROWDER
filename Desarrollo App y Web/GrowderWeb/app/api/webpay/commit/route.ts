@@ -1,17 +1,12 @@
-import { NextResponse } from 'next/server';
+import { after, NextResponse } from 'next/server';
 import { WebpayPlus, Options, IntegrationApiKeys, Environment, IntegrationCommerceCodes } from 'transbank-sdk';
-import { supabase } from '@/src/lib/supabase';
-
-// Función para obtener la URL pública real (Vital cuando usas Ngrok)
-function obtenerDominioReal(request: Request) {
-  const headers = request.headers;
-  const host = headers.get('x-forwarded-host') || headers.get('host');
-  const proto = headers.get('x-forwarded-proto') || 'http';
-  return `${proto}://${host}`;
-}
+import { crearSupabaseServidor } from '@/src/lib/server/supabaseServidor';
+import { enviarCorreoConfirmacion } from '@/src/lib/server/correoConfirmacion';
+import { obtenerDominioReal } from '@/src/lib/server/dominio';
 
 async function procesarRetornoTransbank(request: Request) {
   const origin = obtenerDominioReal(request);
+  const supabase = crearSupabaseServidor();
   const url = new URL(request.url);
 
   let token_ws = url.searchParams.get('token_ws');
@@ -61,13 +56,8 @@ async function procesarRetornoTransbank(request: Request) {
       if (error) {
         console.error('Error en RPC confirmar_pago_pedido:', error);
       } else {
-        // ---- AGREGADO: Disparar correo de confirmación de pago ----
-        fetch(`${origin}/api/email/confirmacion-pago`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ codigo_pedido: commitResponse.buy_order }),
-        }).catch((err) => console.error('Error al enviar correo Transbank:', err));
-        // -----------------------------------------------------------
+        const codigoPagado = commitResponse.buy_order;
+        after(() => enviarCorreoConfirmacion(codigoPagado));
       }
 
       // Redirección a la carpeta anidada
