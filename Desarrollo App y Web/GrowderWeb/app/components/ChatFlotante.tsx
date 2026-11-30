@@ -62,6 +62,22 @@ const ACCIONES_CLIENTE: AccionRapida[] = [
     { texto: 'Ver mates', pregunta: '¿Qué mates tienen disponibles y qué precios tienen?', icono: 'help' },
 ];
 
+const MENSAJE_BIENVENIDA_EDITOR: UIMessage = {
+    id: 'mensaje-bienvenida-editor',
+    role: 'assistant',
+    parts: [
+        {
+            type: 'text',
+            text: 'Hola, soy el **Asistente de Backoffice** de GrowderWeb.\n\nPuedo ayudarte a:\n- Añadir productos\n- Consultar stock y precios\n- Actualizar precios e inventario, siempre pidiendo tu confirmación\n\n¿Qué necesitas resolver?',
+        },
+    ],
+};
+
+const ACCIONES_EDITOR: AccionRapida[] = [
+    { texto: 'Agregar producto', pregunta: '¿Cómo agrego un producto nuevo?', icono: 'plus' },
+    { texto: 'Stock bajo', pregunta: 'Muéstrame los productos con stock bajo', icono: 'package' },
+];
+
 const ACCIONES_BACKOFFICE: AccionRapida[] = [
     { texto: 'Agregar producto', pregunta: '¿Cómo agrego un producto nuevo?', icono: 'plus' },
     { texto: 'Stock bajo', pregunta: 'Muéstrame los productos con stock bajo', icono: 'package' },
@@ -243,9 +259,12 @@ export default function ChatFlotante() {
     });
 
     const mensajesAMostrar = useMemo(() => {
-        if (messages.length === 0) return [modoBackoffice ? MENSAJE_BIENVENIDA_BACKOFFICE : MENSAJE_BIENVENIDA];
+        if (messages.length === 0) {
+            if (!modoBackoffice) return [MENSAJE_BIENVENIDA];
+            return [rolId === 1 ? MENSAJE_BIENVENIDA_BACKOFFICE : MENSAJE_BIENVENIDA_EDITOR];
+        }
         return messages;
-    }, [messages, modoBackoffice]);
+    }, [messages, modoBackoffice, rolId]);
 
     const isLoading = status === 'submitted' || status === 'streaming';
 
@@ -389,7 +408,7 @@ export default function ChatFlotante() {
 
                     {/* Botones de acción rápida */}
                     <div className="px-3 py-2 bg-stone-50 border-t border-stone-200/70 flex gap-1.5 overflow-x-auto no-scrollbar">
-                        {(modoBackoffice ? ACCIONES_BACKOFFICE : ACCIONES_CLIENTE).map((a) => {
+                        {(!modoBackoffice ? ACCIONES_CLIENTE : rolId === 1 ? ACCIONES_BACKOFFICE : ACCIONES_EDITOR).map((a) => {
                             const Icono = ICONOS_ACCION[a.icono];
                             return (
                                 <button

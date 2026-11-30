@@ -3,6 +3,7 @@
 import { useEffect, useState, useMemo, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/src/lib/supabase";
+import { ROL_ADMINISTRADOR } from "@/app/components/acceso/useControlAcceso";
 
 import { Producto, Usuario, Categoria, StatusMessage, TabType, Pedido, EstadoPedido } from "./types";
 export type { Producto, Usuario, Categoria } from "./types";
@@ -49,6 +50,7 @@ export default function AdminPage() {
 
   // Estados de sesión y carga
   const [verificandoAuth, setVerificandoAuth] = useState(true);
+  const [esAdministrador, setEsAdministrador] = useState(false);
   const [productos, setProductos] = useState<Producto[]>([]);
   const [cargando, setCargando] = useState(true);
 
@@ -350,30 +352,40 @@ export default function AdminPage() {
         return;
       }
 
+      setEsAdministrador(userData.rol_id === ROL_ADMINISTRADOR);
       setVerificandoAuth(false);
       cargarCategorias();
       cargarProductos();
-      cargarUsuarios();
-      cargarPedidos();
     }
 
     verificarSesionYRoles();
-
-    const canalPedidos = supabase
-      .channel("pedidos_admin_canal")
-      .on("postgres_changes", { event: "*", schema: "public", table: "pedidos" }, () => cargarPedidos())
-      .subscribe();
 
     const canalProductos = supabase
       .channel("productos_admin_canal")
       .on("postgres_changes", { event: "*", schema: "public", table: "producto" }, () => cargarProductos())
       .subscribe();
 
-    return () => { 
-      supabase.removeChannel(canalPedidos); 
+    return () => {
       supabase.removeChannel(canalProductos);
     };
-  }, [router, cargarCategorias, cargarProductos, cargarUsuarios, cargarPedidos]);
+  }, [router, cargarCategorias, cargarProductos]);
+
+  // Usuarios y pedidos no se consultan para el Editor
+  useEffect(() => {
+    if (!esAdministrador) return;
+
+    cargarUsuarios();
+    cargarPedidos();
+
+    const canalPedidos = supabase
+      .channel("pedidos_admin_canal")
+      .on("postgres_changes", { event: "*", schema: "public", table: "pedidos" }, () => cargarPedidos())
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(canalPedidos);
+    };
+  }, [esAdministrador, cargarUsuarios, cargarPedidos]);
 
   const totalProductos = useMemo(() => productos.length, [productos]);
 
@@ -427,6 +439,9 @@ export default function AdminPage() {
     setStatusMessage(null);
   };
 
+  // Al editar un producto existente, el Editor solo puede tocar precio, descripcion y stock
+  const soloPrecioDescripcionStock = !esAdministrador && editingId !== null;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const precioNum = parseFloat(precio) || 0;
@@ -438,7 +453,7 @@ export default function AdminPage() {
     }
 
     setGuardando(true);
-    setStatus(editingId ? "Subiendo fotos y guardando cambios..." : "Subiendo fotos y creando producto...", "info");
+    setStatus(soloPrecioDescripcionStock ? "Guardando cambios..." : editingId ? "Subiendo fotos y guardando cambios..." : "Subiendo fotos y creando producto...", "info");
 
     try {
       const fotoPrincipal = fotos.length > 0 ? fotos[0] : null;
@@ -447,7 +462,15 @@ export default function AdminPage() {
 
       const payloadCompleto = { nombre: nombre.trim(), descripcion: descripcion.trim(), precio: precioNum, cantidad: cantidadNum, foto: fotoPrincipal, categoria: categoriaFinal, categoria_id: categoriaId };
 
-      if (editingId) {
+      if (soloPrecioDescripcionStock) {
+        // El Editor solo cambia estos campos: nombre, categoria, fotos y estado no se envian
+        const { data, error } = await supabase
+          .from("producto")
+          .update({ descripcion: descripcion.trim(), precio: precioNum, cantidad: cantidadNum })
+          .eq("idproducto", editingId)
+          .select("idproducto");
+        if (error || !data?.length) throw error ?? new Error("No se actualizó ningún producto");
+      } else if (editingId) {
         const resUpdate = await supabase.from("producto").update(payloadCompleto).eq("idproducto", editingId);
         let errorUpdate = resUpdate.error;
         if (errorUpdate && errorUpdate.message && errorUpdate.message.includes("categoria_id")) {
@@ -472,7 +495,7 @@ export default function AdminPage() {
         idProd = dataInsert && dataInsert[0] ? dataInsert[0].idproducto : undefined;
       }
 
-      if (idProd && fotos.length > 0) {
+      if (!soloPrecioDescripcionStock && idProd && fotos.length > 0) {
         for (const f of fotos) await supabase.from("imagenes").insert({ productoid: idProd, url: f });
       }
 
@@ -540,9 +563,10 @@ export default function AdminPage() {
       <AdminHeader />
 
       <main className="flex-1 w-full max-w-7xl mx-auto px-5 sm:px-8 py-8 sm:py-12">
-        <AdminBanner totalProductos={totalProductos} totalUsuarios={listaUsuarios.length} totalPedidos={pedidos.length} />
+        <AdminBanner esAdministrador={esAdministrador} totalProductos={totalProductos} totalUsuarios={listaUsuarios.length} totalPedidos={pedidos.length} />
 
         <AdminTabs
+          esAdministrador={esAdministrador}
           pestanaActiva={pestanaActiva}
           setPestanaActiva={setPestanaActiva}
           totalProductos={totalProductos}
@@ -567,6 +591,7 @@ export default function AdminPage() {
 
         {pestanaActiva === "inventario" && (
           <InventarioTab
+            puedeCambiarEstado={esAdministrador}
             productos={productosFiltrados}
             busquedaInventario={busquedaInventario}
             setBusquedaInventario={setBusquedaInventario}
@@ -585,6 +610,7 @@ export default function AdminPage() {
 
         {pestanaActiva === "producto" && (
           <ProductoFormTab
+            soloPrecioDescripcionStock={soloPrecioDescripcionStock}
             editingId={editingId}
             nombre={nombre}
             setNombre={setNombre}
@@ -612,7 +638,7 @@ export default function AdminPage() {
           />
         )}
 
-        {pestanaActiva === "roles" && (
+        {esAdministrador && pestanaActiva === "roles" && (
           <RolesTab
             usuariosEquipo={usuariosEquipo}
             usuariosClientes={usuariosClientes}
@@ -626,7 +652,7 @@ export default function AdminPage() {
           />
         )}
 
-        {pestanaActiva === "pedidos" && (
+        {esAdministrador && pestanaActiva === "pedidos" && (
           <PedidosTab
             pedidos={pedidos}
             cargando={cargandoPedidos}

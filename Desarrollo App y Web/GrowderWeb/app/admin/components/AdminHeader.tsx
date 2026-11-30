@@ -1,6 +1,12 @@
+"use client";
+
 import Link from "next/link";
+import { useAuth } from "@/src/lib/context/AuthContext";
 
 export function AdminHeader() {
+  // Bodega y Gestion de IA son solo del Administrador
+  const { isAdmin } = useAuth();
+
   return (
     <header className="w-full border-b border-stone-800/10 bg-[#f8f3e9]/90 backdrop-blur-md sticky top-0 z-30">
       <div className="w-full max-w-7xl mx-auto px-5 sm:px-8 py-3 flex items-center justify-between gap-5">
@@ -27,6 +33,8 @@ export function AdminHeader() {
           >
             Catálogo
           </Link>
+          {isAdmin && (
+            <>
           <Link
             href="/bodega"
             className="rounded-full px-4 py-2 text-sm font-semibold text-[#314235] transition hover:bg-[#e8e0d0]"
@@ -39,6 +47,8 @@ export function AdminHeader() {
           >
             Gestión de IA
           </Link>
+            </>
+          )}
           <Link
             href="/admin"
             className="rounded-full bg-[#314235] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#243127]"

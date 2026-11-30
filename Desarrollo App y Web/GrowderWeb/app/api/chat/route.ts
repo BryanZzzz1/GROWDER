@@ -31,7 +31,7 @@ Eres el Asistente Operativo interno de **GrowderWeb** (Administración y Bodega 
 
 const PRESET_CONOCIMIENTO_BACKOFFICE = `
 === 🛠️ GUÍA DEL BACKOFFICE DE GROWDERWEB ===
-Roles: **1 = Administrador** (acceso total), **2 = Editor / Bodeguero** (productos, pedidos y bodega), **3 = Cliente** (sin acceso al backoffice). Solo el Administrador puede cambiar roles.
+Roles: **1 = Administrador** (acceso total), **2 = Editor** (solo añadir productos, editar precios y descripciones y actualizar el inventario en /admin), **3 = Cliente** (sin acceso al backoffice). Solo el Administrador puede cambiar roles.
 Los paneles /admin y /bodega solo se ven en escritorio (pantalla ≥ 1024px).
 
 **Panel /admin (pestañas):**
@@ -62,7 +62,9 @@ const ESTADOS_PEDIDO = [
     'pendiente', 'pagado', 'preparando', 'en transporte', 'en despacho', 'recibido',
     'problema stock', 'entrega fallida', 'cancelado', 'rechazado',
 ] as const;
-const NOMBRE_ROL: Record<number, string> = { 1: 'Administrador', 2: 'Editor / Bodeguero', 3: 'Cliente' };
+const NOMBRE_ROL: Record<number, string> = { 1: 'Administrador', 2: 'Editor', 3: 'Cliente' };
+const REGLA_EDITOR = `
+6. PERMISOS DEL EDITOR: este usuario solo puede añadir productos, editar precios y descripciones y actualizar el inventario. No gestiona pedidos, despachos, clientes, roles, bodega, incidencias ni la configuración del bot, y no desactiva ni reactiva productos. Ante esas solicitudes, aunque la guía las describa, indica que debe pedirlas a un Administrador y no expliques los pasos.`;
 const RE_CONFIRMACION = /^\s*(s[ií]|confirm\w*|ok|dale|adelante|hazlo|procede|de acuerdo)\b/i;
 
 // Textos cortos que vienen por defecto en el placeholder de la UI
@@ -237,7 +239,7 @@ Usuario actual: **${NOMBRE_ROL[rolId] ?? 'Desconocido'}** (rol_id ${rolId}).
 2. VERACIDAD: No inventes datos. Para stock, precios, pedidos o usuarios usa SIEMPRE las herramientas.
 3. ACCIONES QUE MODIFICAN DATOS (crear/editar producto, cambiar estado de pedido, cambiar rol): llama a la herramienta; la primera vez devolverá "ACCIÓN PENDIENTE DE CONFIRMACIÓN". Entonces muestra al usuario un resumen exacto de lo que harás y pregunta "¿Confirmas?". Solo cuando el usuario responda con un "sí" / "confirmo" corto, vuelve a llamar la herramienta con exactamente los mismos datos. Nunca asumas la confirmación.
 4. LÍMITES: No puedes eliminar productos, pedidos ni usuarios, ni subir fotos. En esos casos guía paso a paso dentro del panel. Los cambios de rol solo los puede hacer un Administrador.
-5. Informa el resultado de cada herramienta tal cual, sin adornarlo.`;
+5. Informa el resultado de cada herramienta tal cual, sin adornarlo.${rolId === 2 ? REGLA_EDITOR : ''}`;
 
         const candadoTematico = modoBackoffice ? candadoBackoffice : `
 === 🛡️ REGLAS DE EXCLUSIVIDAD DE DOMINIO Y CORDIALIDAD ===
@@ -346,6 +348,8 @@ Usuario actual: **${NOMBRE_ROL[rolId] ?? 'Desconocido'}** (rol_id ${rolId}).
                     activo: z.boolean().optional(),
                 }),
                 execute: async ({ idproducto, precio, cantidad, activo }) => {
+                    if (activo !== undefined && rolId !== 1) return 'Permiso denegado: solo un Administrador puede activar o desactivar productos.';
+
                     const cambios: Record<string, unknown> = {};
                     if (precio !== undefined) cambios.precio = precio;
                     if (cantidad !== undefined) cambios.cantidad = cantidad;
@@ -411,7 +415,7 @@ Usuario actual: **${NOMBRE_ROL[rolId] ?? 'Desconocido'}** (rol_id ${rolId}).
             }),
 
             cambiarRolUsuario: tool({
-                description: 'Cambia el rol de un usuario por su correo (1 Administrador, 2 Editor/Bodeguero, 3 Cliente). Solo Administradores. Requiere confirmación.',
+                description: 'Cambia el rol de un usuario por su correo (1 Administrador, 2 Editor, 3 Cliente). Solo Administradores. Requiere confirmación.',
                 inputSchema: z.object({ email: z.string().email(), rolId: z.number().int().min(1).max(3) }),
                 execute: async ({ email, rolId: nuevoRol }) => {
                     if (rolId !== 1) return 'Permiso denegado: solo un Administrador puede cambiar roles.';
@@ -428,6 +432,14 @@ Usuario actual: **${NOMBRE_ROL[rolId] ?? 'Desconocido'}** (rol_id ${rolId}).
             }),
         };
 
+        // El Editor solo recibe las herramientas de productos: las demas no existen para el modelo
+        const herramientasEditor = {
+            buscarProductos: toolsBackoffice.buscarProductos,
+            crearProducto: toolsBackoffice.crearProducto,
+            actualizarProducto: toolsBackoffice.actualizarProducto,
+        };
+        const herramientasEquipo = rolId === 1 ? toolsBackoffice : herramientasEditor;
+
         console.log(
             `👉 [+${Date.now() - inicio}ms] Contexto: ${modoBackoffice ? 'BACKOFFICE' : 'CLIENTE'} | Modo Identidad: ${tienePersonalidadCustom ? 'CEREBRO_IA' : 'PRESET_DEFAULT'} | ` +
             `Modo Conocimiento: ${tieneDocumentosCargados ? `CEREBRO_IA (${docs.length} docs)` : 'PRESET_DEFAULT'}`
@@ -439,7 +451,7 @@ Usuario actual: **${NOMBRE_ROL[rolId] ?? 'Desconocido'}** (rol_id ${rolId}).
             temperature: config?.temperatura ? Number(config.temperatura) : 0.5,
             maxOutputTokens: modoBackoffice ? 800 : 550,
             messages: mensajesNormalizados as any,
-            tools: modoBackoffice ? toolsBackoffice : !codigoDetectado && !consultaCatalogo ? tools : undefined,
+            tools: modoBackoffice ? herramientasEquipo : !codigoDetectado && !consultaCatalogo ? tools : undefined,
             stopWhen: stepCountIs(modoBackoffice ? 6 : 5),
             onFinish: async ({ text }) => {
                 if (conversacionId && text) {

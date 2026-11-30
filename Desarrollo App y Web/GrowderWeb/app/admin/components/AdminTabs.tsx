@@ -1,6 +1,7 @@
 import { TabType } from "../types";
 
 interface AdminTabsProps {
+  esAdministrador: boolean;
   pestanaActiva: TabType;
   setPestanaActiva: (tab: TabType) => void;
   totalProductos: number;
@@ -13,6 +14,7 @@ interface AdminTabsProps {
 }
 
 export function AdminTabs({
+  esAdministrador,
   pestanaActiva,
   setPestanaActiva,
   totalProductos,
@@ -64,6 +66,9 @@ export function AdminTabs({
         )}
       </button>
 
+      {/* Roles y pedidos son solo del Administrador */}
+      {esAdministrador && (
+        <>
       <button
         type="button"
         onClick={onSelectRolesTab}
@@ -110,6 +115,8 @@ export function AdminTabs({
           </span>
         )}
       </button>
+        </>
+      )}
     </div>
   );
 }

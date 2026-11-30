@@ -4,6 +4,7 @@ import { optimizarImagen } from "../utils/imageOptimizer";
 
 interface ProductoFormTabProps {
   editingId: number | null;
+  soloPrecioDescripcionStock: boolean;
   nombre: string;
   setNombre: (val: string) => void;
   categoria: string;
@@ -31,6 +32,7 @@ interface ProductoFormTabProps {
 
 export function ProductoFormTab({
   editingId,
+  soloPrecioDescripcionStock,
   nombre,
   setNombre,
   categoria,
@@ -168,6 +170,12 @@ export function ProductoFormTab({
         </button>
       </div>
 
+      {soloPrecioDescripcionStock && (
+        <p className="mt-6 rounded-xl border border-stone-200 bg-[#f8f3e9] px-4 py-3 text-sm text-stone-700">
+          Puedes cambiar el precio, la descripción y el stock. Para modificar el nombre, la categoría o las fotos, solicítalo a un Administrador.
+        </p>
+      )}
+
       <form
         id="product-form"
         onSubmit={handleFormSubmit}
@@ -184,6 +192,7 @@ export function ProductoFormTab({
             id="product-name"
             type="text"
             required
+            disabled={soloPrecioDescripcionStock}
             placeholder="Ej: Mate Torpedo Uruguayo con Virola de Alpaca"
             value={nombre}
             onChange={(e) => setNombre(e.target.value)}
@@ -202,6 +211,7 @@ export function ProductoFormTab({
               </label>
               <button
                 type="button"
+                hidden={soloPrecioDescripcionStock}
                 onClick={() => {
                   setModoNuevaCategoria(!modoNuevaCategoria);
                   if (!modoNuevaCategoria) {
@@ -220,6 +230,7 @@ export function ProductoFormTab({
               <select
                 id="product-category"
                 required
+                disabled={soloPrecioDescripcionStock}
                 value={categoria}
                 onChange={(e) => {
                   if (e.target.value === "__nueva__") {
@@ -331,7 +342,11 @@ export function ProductoFormTab({
         </div>
 
         {/* ZONA DE CARGA LIMITADA A 3 FOTOS */}
-        <div className="p-5 border border-dashed border-stone-300 bg-[#fdfbf7] rounded-xl">
+        <fieldset
+          disabled={soloPrecioDescripcionStock}
+          hidden={soloPrecioDescripcionStock}
+          className="min-w-0 p-5 border border-dashed border-stone-300 bg-[#fdfbf7] rounded-xl"
+        >
           <label className="mb-3 block text-sm font-bold text-[#2d2a23]">
             Galería de Imágenes (Máximo 3 fotos)
           </label>
@@ -414,7 +429,7 @@ export function ProductoFormTab({
               </div>
             </div>
           )}
-        </div>
+        </fieldset>
 
         <div>
           <label

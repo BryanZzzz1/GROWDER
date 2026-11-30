@@ -9,6 +9,7 @@ interface InventarioTabProps {
   onRefresh: () => void;
   onAddProducto: () => void;
   onEditProducto: (producto: Producto) => void;
+  puedeCambiarEstado: boolean;
   pendingDeleteId: number | null;
   onDeactivateProducto: (id: number) => void;
   onReactivateProducto: (id: number) => void;
@@ -22,6 +23,7 @@ export function InventarioTab({
   onRefresh,
   onAddProducto,
   onEditProducto,
+  puedeCambiarEstado,
   pendingDeleteId,
   onDeactivateProducto,
   onReactivateProducto,
@@ -171,7 +173,7 @@ export function InventarioTab({
                     >
                       <span>Editar</span>
                     </button>
-                    {product.activo === false ? (
+                    {!puedeCambiarEstado ? null : product.activo === false ? (
                       <button
                         type="button"
                         onClick={() => onReactivateProducto(product.idproducto)}
