@@ -4,7 +4,7 @@ export default defineConfig({
   testDir: './tests',
   fullyParallel: true,
   retries: process.env.CI ? 2 : 0,
-  workers: 5,
+  workers: process.env.WORKERS ? Number(process.env.WORKERS) : 5,
   reporter: [
     ['html', { open: 'never', outputFolder: 'playwright-report' }],
     ['list'],
@@ -15,11 +15,11 @@ export default defineConfig({
     }]
   ],
   use: {
-    baseURL: process.env.BASE_URL || 'https://prueba1-seven-sigma.vercel.app',
+    baseURL: process.env.BASE_URL || 'http://localhost:3000',
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
-    headless: process.env.CI ? true : false
+    headless: true
   },
   projects: [
     {

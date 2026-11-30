@@ -1,31 +1,41 @@
-import { test } from '../BaseTest';
+import { expect, testCliente as test } from '../BaseTest';
 import { Navigators } from '../../Helpers/Navigators';
 import { Urls } from '../../enum/Urls';
-import { ControlledAction } from '../../utils/ControlledAction';
+import { exigirDatoCliente } from '../../resource/DatosCliente';
 
-test.describe('Modulo: Catalogo y Navegacion - Suite: Busqueda y Seleccion de Productos', () => {
+test.describe('Cliente | Catálogo y búsqueda', () => {
+  test('[TC-CAT-001] Encuentra un producto del catálogo y abre su ficha', async ({
+    page, homePage, buscarPage, productDetailPage, adjuntarCaptura,
+  }) => {
+    const producto = exigirDatoCliente('PRODUCT');
 
-  test('[TC-CAT-001] Debe explorar el catalogo principal, buscar por termino y desplegar detalle del producto', async ({ page, homePage, productDetailPage }) => {
-    // Paso 1: Navegar a la tienda principal
-    await Navigators.irA(page, Urls.BASE);
-
-    // Paso 2: Capturar vitrina inicial de productos
-    await ControlledAction.tomarCaptura(page, '06_catalogo_tienda_inicial');
-
-    // Paso 3: Ejecutar busqueda de productos
-    await homePage.buscarProducto('mate');
-
-    // Paso 4: Capturar resultados de busqueda
-    await ControlledAction.tomarCaptura(page, '07_catalogo_resultados_busqueda');
-
-    // Paso 5: Seleccionar producto del catalogo por posicion nth
-    await homePage.seleccionarProductoPorIndice(0);
-
-    // Paso 6: Validar presencia de opciones de compra en el detalle
-    await productDetailPage.comprarAhora();
-
-    // Paso 7: Capturar carro desplegado desde el detalle
-    await ControlledAction.tomarCaptura(page, '08_detalle_producto_carro');
+    await test.step('Dado que el visitante busca un producto desde la tienda', async () => {
+      await Navigators.irA(page, Urls.BASE);
+      await homePage.buscarProducto(producto);
+      await expect(page).toHaveURL((url) => url.pathname === Urls.BUSCAR && url.searchParams.get('q') === producto);
+    });
+    await test.step('Cuando abre el resultado, entonces la ficha corresponde al producto buscado', async () => {
+      await buscarPage.verificarProductoVisible();
+      await adjuntarCaptura('Resultado de catálogo');
+      await buscarPage.abrirProducto();
+      await productDetailPage.verificarProducto(producto);
+      await adjuntarCaptura('Ficha del producto');
+    });
   });
 
+  test('[TC-BUS-002] Una búsqueda sin coincidencias permite recuperar el catálogo', async ({
+    page, homePage, buscarPage, adjuntarCaptura,
+  }) => {
+    await test.step('Dado que el visitante busca un término inexistente', async () => {
+      await Navigators.irA(page, Urls.BASE);
+      await homePage.buscarProducto('sin-coincidencia-qa-40ccfa');
+      await buscarPage.verificarSinResultados();
+      await adjuntarCaptura('Búsqueda sin resultados');
+    });
+    await test.step('Cuando restablece los filtros, entonces reaparece el producto de prueba', async () => {
+      await buscarPage.restablecerFiltros();
+      await buscarPage.verificarProductoVisible();
+      await adjuntarCaptura('Resultado después de restablecer');
+    });
+  });
 });

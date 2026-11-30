@@ -1,81 +1,57 @@
-import { Page, Locator } from '@playwright/test';
+import { expect, Locator, Page } from '@playwright/test';
 import { ControlledAction } from '../utils/ControlledAction';
 
-// Pagina de confirmacion de pago, despacho y pasarelas
+type Pasarela = 'Webpay Plus' | 'Mercado Pago';
+
 export class ConfirmacionPagoPage {
-  // Localizadores declarados al principio antes del constructor (Regla 5)
-  readonly page: Page;
-  readonly campoAuthEmail: Locator;
-  readonly campoAuthPassword: Locator;
-  readonly botonIngresarCheckout: Locator;
-  readonly bannerTimerReserva: Locator;
-  readonly contadorTiempo: Locator;
-  readonly campoNombre: Locator;
-  readonly campoTelefono: Locator;
-  readonly campoEmail: Locator;
-  readonly campoComuna: Locator;
-  readonly campoDireccion: Locator;
-  readonly opcionWebpay: Locator;
-  readonly opcionMercadoPago: Locator;
+  readonly tituloIdentificacion: Locator;
+  readonly botonIdentificarse: Locator;
+  readonly tituloPedido: Locator;
+  readonly tituloDespacho: Locator;
+  readonly nombreDestinatario: Locator;
+  readonly direccion: Locator;
+  readonly productos: Locator;
+  readonly opcionesPago: Record<Pasarela, Locator>;
   readonly botonPagar: Locator;
 
   constructor(page: Page) {
-    this.page = page;
-    this.campoAuthEmail = page.locator('input[placeholder="correo@ejemplo.cl"], input[type="email"]');
-    this.campoAuthPassword = page.locator('input[placeholder="Tu contraseña"], input[type="password"]');
-    this.botonIngresarCheckout = page.locator('button:has-text("Ingresar y Continuar al Pago"), form button[type="submit"]');
-    this.bannerTimerReserva = page.locator('h1:has-text("Revisión y Confirmación de Pedido")');
-    this.contadorTiempo = page.locator('h1:has-text("Revisión y Confirmación de Pedido")');
-    this.campoNombre = page.locator('#campo-nombre, input[placeholder="Ej: Matías González"]');
-    this.campoTelefono = page.locator('#campo-telefono, input[placeholder="Ej: 912345678"]');
-    this.campoEmail = page.locator('#campo-email, input[placeholder="correo@ejemplo.cl"]');
-    this.campoComuna = page.locator('#campo-comuna, input[placeholder="Ej: Providencia"]');
-    this.campoDireccion = page.locator('#campo-direccion, input[placeholder="Ej: Av. Providencia 1234"]');
-    this.opcionWebpay = page.locator('text=/Webpay Plus/').nth(0);
-    this.opcionMercadoPago = page.locator('text=/Mercado Pago/').nth(0);
-    this.botonPagar = page.locator('button:has-text("Pagar con")');
+    this.tituloIdentificacion = page.getByRole('heading', { name: 'Identifícate para continuar', exact: true });
+    this.botonIdentificarse = page.getByRole('button', { name: 'Ingresar y Continuar al Pago', exact: true });
+    this.tituloPedido = page.getByRole('heading', { name: 'Revisión y Confirmación de Pedido', exact: true });
+    this.tituloDespacho = page.getByRole('heading', { name: 'Ubicación a donde se enviará', exact: true });
+    this.nombreDestinatario = page.getByLabel('Nombre y Apellido *', { exact: true });
+    this.direccion = page.getByLabel('Calle y Número *', { exact: true });
+    this.productos = page.getByRole('heading', { level: 3 });
+    this.opcionesPago = {
+      'Webpay Plus': page.getByText('Webpay Plus (Transbank)', { exact: true }),
+      'Mercado Pago': page.getByText('Mercado Pago', { exact: true }),
+    };
+    this.botonPagar = page.getByRole('button', { name: /^Pagar con / });
   }
 
-  // Iniciar sesion en checkout si aparece la pantalla de identificacion
-  async iniciarSesionSiEsRequerido(email: string, contrasena: string) {
-    const requiereLogin = await this.campoAuthEmail.isVisible().catch(() => false);
-    if (requiereLogin) {
-      await ControlledAction.escribir(this.campoAuthEmail, email);
-      await ControlledAction.escribir(this.campoAuthPassword, contrasena);
-      await ControlledAction.click(this.botonIngresarCheckout);
-    }
+  async verificarIdentificacionRequerida() {
+    await expect(this.tituloIdentificacion).toBeVisible();
+    await expect(this.botonIdentificarse).toBeVisible();
+    await expect(this.tituloDespacho).toHaveCount(0);
+    await expect(this.nombreDestinatario).toHaveCount(0);
+    await expect(this.direccion).toHaveCount(0);
+    await expect(this.botonPagar).toHaveCount(0);
   }
 
-  // Verificar que el banner del timer o encabezado este visible
-  async verificarTimerVisible() {
-    await ControlledAction.esperarVisibilidad(this.bannerTimerReserva);
+  async verificarRevisionPedido(producto: string) {
+    await expect(this.tituloPedido).toBeVisible();
+    await expect(this.tituloDespacho).toBeVisible();
+    await expect(this.nombreDestinatario).toBeEditable();
+    await expect(this.direccion).toBeEditable();
+    await expect(this.productos.filter({ hasText: producto })).toHaveText(producto);
   }
 
-  // Obtener el texto indicador de la etapa actual
-  async obtenerTextoTemporizador() {
-    return await ControlledAction.obtenerTexto(this.contadorTiempo);
+  async seleccionarMetodoPago(pasarela: Pasarela) {
+    await ControlledAction.click(this.opcionesPago[pasarela]);
   }
 
-  // Seleccionar la pasarela de pago deseada
-  async seleccionarMetodoPago(metodo: 'webpay' | 'mercadopago') {
-    if (metodo === 'webpay') {
-      await ControlledAction.click(this.opcionWebpay);
-    } else {
-      await ControlledAction.click(this.opcionMercadoPago);
-    }
-  }
-
-  // Obtener texto del boton de pago para validar dinamismo
-  async obtenerTextoBotonPago() {
-    return await ControlledAction.obtenerTexto(this.botonPagar);
-  }
-
-  // Completar formulario de despacho
-  async completarFormularioDespacho(nombre: string, telefono: string, email: string, comuna: string, direccion: string) {
-    await ControlledAction.escribir(this.campoNombre, nombre);
-    await ControlledAction.escribir(this.campoTelefono, telefono);
-    await ControlledAction.escribir(this.campoEmail, email);
-    await ControlledAction.escribir(this.campoComuna, comuna);
-    await ControlledAction.escribir(this.campoDireccion, direccion);
+  async verificarMetodoPago(pasarela: Pasarela) {
+    await expect(this.botonPagar).toHaveAccessibleName(new RegExp(`^Pagar con ${pasarela}(?: →)?$`));
+    await expect(this.botonPagar).toBeEnabled();
   }
 }

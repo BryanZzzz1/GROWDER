@@ -1,42 +1,38 @@
-import { Page, Locator } from '@playwright/test';
+import { expect, Locator, Page } from '@playwright/test';
 import { ControlledAction } from '../utils/ControlledAction';
 
-// Pagina de recuperacion de contrasena por correo
 export class RecuperarPasswordPage {
-  // Localizadores al inicio de la clase antes del constructor (Regla 5)
   readonly page: Page;
-  readonly tituloRecuperar: Locator;
   readonly campoEmail: Locator;
   readonly botonEnviarEnlace: Locator;
   readonly mensajeConfirmacion: Locator;
+  readonly correoConfirmado: Locator;
   readonly enlaceVolverLogin: Locator;
 
   constructor(page: Page) {
     this.page = page;
-    this.tituloRecuperar = page.locator('h1:has-text("Recuperar")');
-    this.campoEmail = page.locator('input[type="email"]');
-    this.botonEnviarEnlace = page.locator('button:has-text("Enviar enlace de recuperacion"), button[type="submit"]');
-    this.mensajeConfirmacion = page.locator('p:has-text("Correo enviado")');
-    this.enlaceVolverLogin = page.locator('a[href="/login"]');
+    this.campoEmail = page.getByPlaceholder('correo@ejemplo.com');
+    this.botonEnviarEnlace = page.getByRole('button', { name: 'Enviar enlace de recuperacion', exact: true });
+    this.mensajeConfirmacion = page.getByText('Correo enviado', { exact: true });
+    this.correoConfirmado = page.getByText(/^Hemos despachado un enlace/);
+    this.enlaceVolverLogin = page.getByRole('link', { name: 'Volver al inicio de sesion', exact: true });
   }
 
-  // Verificar que el formulario de recuperacion este desplegado
-  async verificarVistaVisible() {
-    await ControlledAction.esperarVisibilidad(this.tituloRecuperar);
-  }
-
-  // Solicitar envio de enlace de restablecimiento
   async solicitarRestablecimiento(email: string) {
     await ControlledAction.escribir(this.campoEmail, email);
-    await ControlledAction.click(this.botonEnviarEnlace);
+    const [solicitud] = await Promise.all([
+      this.page.waitForRequest((request) =>
+        request.method() === 'POST' && new URL(request.url()).pathname === '/auth/v1/recover'),
+      ControlledAction.click(this.botonEnviarEnlace),
+    ]);
+    expect(solicitud.postDataJSON()).toMatchObject({ email });
   }
 
-  // Comprobar mensaje de correo enviado
-  async verificarMensajeExito() {
-    await ControlledAction.esperarVisibilidad(this.mensajeConfirmacion);
+  async verificarMensajeExito(email: string) {
+    await expect(this.mensajeConfirmacion).toBeVisible();
+    await expect(this.correoConfirmado).toContainText(email);
   }
 
-  // Volver a la vista de login
   async volverAlLogin() {
     await ControlledAction.click(this.enlaceVolverLogin);
   }

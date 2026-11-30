@@ -1,4 +1,4 @@
-import { Locator, Page } from '@playwright/test';
+import { Locator, Page, TestInfo } from '@playwright/test';
 import * as fs from 'fs';
 import * as path from 'path';
 import { TiempoEspera } from '../enum/TiempoEspera';
@@ -31,6 +31,10 @@ export class ControlledAction {
   static async obtenerTexto(locator: Locator) {
     await locator.waitFor({ state: 'visible', timeout: TiempoEspera.MEDIO });
     return await locator.innerText();
+  }
+
+  static async adjuntarCaptura(page: Page, testInfo: TestInfo, nombre: string) {
+    await testInfo.attach(nombre, { body: await page.screenshot(), contentType: 'image/png' });
   }
 
   // Captura de pantalla controlada guardada en la carpeta 'flujos captura'

@@ -1,40 +1,47 @@
-import { test, expect } from '../BaseTest';
+import { testCliente as test } from '../BaseTest';
 import { Navigators } from '../../Helpers/Navigators';
 import { Urls } from '../../enum/Urls';
-import { CredencialesUsuario } from '../../resource/DatosPrueba';
-import { ControlledAction } from '../../utils/ControlledAction';
+import { exigirDatoCliente } from '../../resource/DatosCliente';
 
-test.describe('Modulo: Checkout y Pasarela - Suite: Confirmacion de Pago', () => {
-
-  test('[TC-CHK-002] Debe alternar entre las pasarelas Webpay y Mercado Pago actualizando el boton', async ({ page, homePage, productDetailPage, cartDrawerPage, confirmacionPagoPage }) => {
-    // Paso 1: Navegar a la tienda y seleccionar un producto
-    await Navigators.irA(page, Urls.BASE);
-    await homePage.seleccionarProductoPorIndice(0);
-
-    // Paso 2: Anadir al carrito e ir a confirmacion de pago
-    await productDetailPage.comprarAhora();
-    await cartDrawerPage.irAPagar();
-    await Navigators.validarUrlActual(page, Urls.CONFIRMACION_PAGO);
-
-    // Paso 3: Identificarse en el gatekeeper si no hay sesion previa
-    await confirmacionPagoPage.iniciarSesionSiEsRequerido(CredencialesUsuario.email, CredencialesUsuario.passwordValida);
-    await ControlledAction.esperarVisibilidad(confirmacionPagoPage.opcionWebpay);
-
-    // Paso 4: Validar boton de pago inicial con Webpay
-    let textoBoton = await confirmacionPagoPage.obtenerTextoBotonPago();
-    expect(textoBoton).toContain('Webpay Plus');
-    await ControlledAction.tomarCaptura(page, '24_checkout_webpay_seleccionado');
-
-    // Paso 5: Alternar a pasarela Mercado Pago
-    await confirmacionPagoPage.seleccionarMetodoPago('mercadopago');
-    textoBoton = await confirmacionPagoPage.obtenerTextoBotonPago();
-    expect(textoBoton).toContain('Mercado Pago');
-    await ControlledAction.tomarCaptura(page, '25_checkout_mercadopago_seleccionado');
-
-    // Paso 6: Retornar a Webpay
-    await confirmacionPagoPage.seleccionarMetodoPago('webpay');
-    textoBoton = await confirmacionPagoPage.obtenerTextoBotonPago();
-    expect(textoBoton).toContain('Webpay Plus');
+test.describe('Cliente | Checkout', () => {
+  test('[TC-CHK-001] Pide identificación al visitante antes de mostrar el despacho y el pago', async ({
+    page, agregarProductoAlCarrito, cartDrawerPage, confirmacionPagoPage, adjuntarCaptura,
+  }) => {
+    await test.step('Dado que un visitante tiene un producto en el carrito', async () => {
+      await Navigators.irA(page, Urls.BASE);
+      await agregarProductoAlCarrito();
+    });
+    await test.step('Cuando va a pagar, entonces ve la identificación y no puede ver despacho ni pagar', async () => {
+      await cartDrawerPage.irAPagar();
+      await Navigators.validarUrlActual(page, Urls.CONFIRMACION_PAGO);
+      await confirmacionPagoPage.verificarIdentificacionRequerida();
+      await adjuntarCaptura('Identificación requerida');
+    });
   });
 
+  test('[TC-CHK-002] Revisa el pedido y alterna las pasarelas sin iniciar un pago', async ({
+    page, homePage, iniciarSesionCliente, cartDrawerPage, confirmacionPagoPage, adjuntarCaptura,
+  }) => {
+    const producto = exigirDatoCliente('PRODUCT');
+
+    await test.step('Dado que el cliente inicia sesión y abre su carrito preparado', async () => {
+      await iniciarSesionCliente();
+      await homePage.abrirCarrito();
+      await cartDrawerPage.verificarCarritoConProducto(producto);
+    });
+    await test.step('Cuando revisa el pedido, entonces ve despacho, el producto y Webpay por defecto', async () => {
+      await cartDrawerPage.irAPagar();
+      await Navigators.validarUrlActual(page, Urls.CONFIRMACION_PAGO);
+      await confirmacionPagoPage.verificarRevisionPedido(producto);
+      await confirmacionPagoPage.verificarMetodoPago('Webpay Plus');
+      await adjuntarCaptura('Revisión con Webpay');
+    });
+    await test.step('Cuando alterna las pasarelas, entonces el botón refleja cada opción elegida', async () => {
+      await confirmacionPagoPage.seleccionarMetodoPago('Mercado Pago');
+      await confirmacionPagoPage.verificarMetodoPago('Mercado Pago');
+      await adjuntarCaptura('Mercado Pago seleccionado');
+      await confirmacionPagoPage.seleccionarMetodoPago('Webpay Plus');
+      await confirmacionPagoPage.verificarMetodoPago('Webpay Plus');
+    });
+  });
 });

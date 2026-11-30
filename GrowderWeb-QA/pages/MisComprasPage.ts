@@ -1,52 +1,64 @@
-import { Page, Locator } from '@playwright/test';
+import { expect, Locator, Page } from '@playwright/test';
 import { ControlledAction } from '../utils/ControlledAction';
 
-// Pagina del portal de cliente y seguimiento de compras
 export class MisComprasPage {
-  // Localizadores al inicio de la clase (Regla 5)
   readonly page: Page;
   readonly tituloMisCompras: Locator;
-  readonly tarjetasCompras: Locator;
-  readonly botonesVerDetalle: Locator;
-  readonly stepperSeguimiento: Locator;
+  readonly campoBusqueda: Locator;
+  readonly botonVerDetalle: Locator;
+  readonly etapaPedidoRecibido: Locator;
+  readonly estadoDespacho: Locator;
+  readonly productoComprado: Locator;
+  readonly pedido: Locator;
   readonly botonVolverListado: Locator;
   readonly mensajeSinCompras: Locator;
   readonly enlaceExplorarCatalogo: Locator;
 
-  constructor(page: Page) {
+  constructor(page: Page, producto: string) {
     this.page = page;
-    this.tituloMisCompras = page.locator('h1:has-text("Mis Compras")');
-    this.tarjetasCompras = page.locator('button:has-text("Ver compra y seguimiento")');
-    this.botonesVerDetalle = page.locator('button:has-text("Ver compra y seguimiento")');
-    this.stepperSeguimiento = page.locator('h4:has-text("1. Pedido recibido")');
-    this.botonVolverListado = page.locator('button:has-text("Volver a Mis compras"), button:has-text("Volver al listado")');
-    this.mensajeSinCompras = page.locator('h3:has-text("Aún no tienes compras registradas")');
-    this.enlaceExplorarCatalogo = page.locator('a:has-text("Explorar catálogo de mates")');
+    this.tituloMisCompras = page.getByRole('heading', { name: 'Mis Compras', exact: true });
+    this.campoBusqueda = page.getByPlaceholder('Buscar por producto o código...');
+    this.botonVerDetalle = page.getByRole('button', { name: 'Ver compra y seguimiento', exact: true });
+    this.etapaPedidoRecibido = page.getByRole('heading', { name: '1. Pedido recibido', exact: true });
+    this.estadoDespacho = page.getByRole('heading', { name: 'Pedido recibido', exact: true });
+    this.productoComprado = page.getByRole('main').getByText(producto, { exact: true });
+    this.pedido = page.getByText(/^Pedido /);
+    this.botonVolverListado = page.getByRole('button', { name: 'Volver a Mis compras', exact: true });
+    this.mensajeSinCompras = page.getByRole('heading', { name: 'Aún no tienes compras registradas', exact: true });
+    this.enlaceExplorarCatalogo = page.getByRole('link', { name: 'Explorar catálogo de mates', exact: true });
   }
 
-  // Verificar que el encabezado del listado este visible
-  async verificarListadoVisible() {
-    await ControlledAction.esperarVisibilidad(this.tituloMisCompras);
+  async verificarConsultaVacia(abrirHistorial: () => ReturnType<typeof ControlledAction.click>) {
+    const [respuesta] = await Promise.all([
+      this.page.waitForResponse((response) =>
+        response.request().method() === 'GET' &&
+        new URL(response.url()).pathname === '/rest/v1/pedidos'),
+      abrirHistorial(),
+    ]);
+    expect(respuesta.ok(), 'La consulta del historial debe responder correctamente').toBe(true);
+    expect(await respuesta.json()).toEqual([]);
+    await expect(this.mensajeSinCompras).toBeVisible();
   }
 
-  // Comprobar estado cuando no hay compras registradas
-  async verificarSinComprasVisible() {
-    await ControlledAction.esperarVisibilidad(this.mensajeSinCompras);
+  async abrirDetalleCompra(codigo: string) {
+    await ControlledAction.escribir(this.campoBusqueda, codigo);
+    await expect(this.botonVerDetalle).toHaveCount(1);
+    await ControlledAction.click(this.botonVerDetalle);
   }
 
-  // Abrir el detalle de una compra especifica por indice sin usar first ni last (Regla 10)
-  async abrirDetalleCompra(indice: number = 0) {
-    const boton = ControlledAction.obtenerElementoPorIndice(this.botonesVerDetalle, indice);
-    await ControlledAction.click(boton);
+  async verificarSeguimiento(codigo: string) {
+    await expect(this.pedido.filter({ hasText: codigo })).toHaveText(`Pedido ${codigo}`);
+    await expect(this.estadoDespacho).toBeVisible();
+    await expect(this.etapaPedidoRecibido).toBeVisible();
+    await expect(this.productoComprado).toBeVisible();
   }
 
-  // Verificar que el stepper vertical de seguimiento este desplegado
-  async verificarStepperVisible() {
-    await ControlledAction.esperarVisibilidad(this.stepperSeguimiento);
-  }
-
-  // Regresar al listado general de compras
   async volverAlListado() {
     await ControlledAction.click(this.botonVolverListado);
+    await expect(this.tituloMisCompras).toBeVisible();
+  }
+
+  async volverAlCatalogo() {
+    await ControlledAction.click(this.enlaceExplorarCatalogo);
   }
 }
