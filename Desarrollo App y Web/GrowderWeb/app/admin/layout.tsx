@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { GuardiaAcceso } from "@/app/components/acceso/GuardiaAcceso";
+import { ROLES_BACKOFFICE } from "@/app/components/acceso/rolesPorSeccion";
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const [esMovil, setEsMovil] = useState(false);
@@ -40,5 +42,5 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     );
   }
 
-  return <>{children}</>;
+  return <GuardiaAcceso rolesPermitidos={ROLES_BACKOFFICE}>{children}</GuardiaAcceso>;
 }
