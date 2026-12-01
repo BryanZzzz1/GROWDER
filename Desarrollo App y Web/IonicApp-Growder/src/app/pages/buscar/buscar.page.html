@@ -24,7 +24,7 @@
         <article class="product-card" *ngFor="let producto of productosSugeridos"
           (click)="verDetalles(producto.idproducto)">
           <div class="image-wrapper">
-            <img [src]="producto.foto || 'assets/img/placeholder.svg'" [alt]="producto.nombre"
+            <img loading="lazy" decoding="async" [src]="producto.foto || 'assets/img/placeholder.svg'" [alt]="producto.nombre"
               (error)="$any($event.target).src = 'assets/img/placeholder.svg'" />
             <button class="fav-btn" [class.active]="favIds.has(producto.idproducto)" (click)="toggleFavorite(producto, $event)">
               <ion-icon [name]="favIds.has(producto.idproducto) ? 'heart' : 'heart-outline'"></ion-icon>
@@ -55,7 +55,7 @@
         <article class="product-card" *ngFor="let producto of productosMostrados"
           (click)="verDetalles(producto.idproducto)">
           <div class="image-wrapper">
-            <img [src]="producto.foto || 'assets/img/placeholder.svg'" [alt]="producto.nombre"
+            <img loading="lazy" decoding="async" [src]="producto.foto || 'assets/img/placeholder.svg'" [alt]="producto.nombre"
               (error)="$any($event.target).src = 'assets/img/placeholder.svg'" />
             <button class="fav-btn" [class.active]="favIds.has(producto.idproducto)" (click)="toggleFavorite(producto, $event)">
               <ion-icon [name]="favIds.has(producto.idproducto) ? 'heart' : 'heart-outline'"></ion-icon>

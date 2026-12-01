@@ -1,9 +1,7 @@
 <ion-header class="ion-no-border">
   <ion-toolbar>
     <ion-buttons slot="start">
-      <ion-button routerLink="/carro" class="back-btn-clean">
-        <ion-icon name="arrow-back-outline"></ion-icon>
-      </ion-button>
+      <ion-back-button defaultHref="/carro" text="" icon="chevron-back-outline"></ion-back-button>
     </ion-buttons>
     <ion-title class="brand-serif">Finalizar Compra</ion-title>
   </ion-toolbar>
@@ -135,7 +133,7 @@
           <div class="summary-totals">
             <div class="totals-row">
               <span>Subtotal (Neto)</span>
-              <span>{{totalProductos - iva | currency:'CLP':'symbol-narrow':'1.0-0'}}</span>
+              <span>{{totalProductos | currency:'CLP':'symbol-narrow':'1.0-0'}}</span>
             </div>
             <div class="totals-row">
               <span>IVA (19%)</span>

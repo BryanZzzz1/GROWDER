@@ -6,10 +6,11 @@ import { CartService } from './services/cart.service';
 import { NotificationsService } from './services/notifications.service';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { StatusBar } from '@capacitor/status-bar';
+import { SplashScreen } from '@capacitor/splash-screen';
 import { App, URLOpenListenerEvent } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
 import { SupabaseService } from './services/supabase.service';
-import { NavController } from '@ionic/angular';
+import { NavController, ToastController } from '@ionic/angular';
 
 export let deepLinkAuthUrl: string | null = null;
 
@@ -20,6 +21,10 @@ export let deepLinkAuthUrl: string | null = null;
 })
 export class AppComponent implements OnDestroy {
   ocultarnavbar = true;
+  mostrarSplash = false;
+  splashSaliendo = false;
+  private readonly SPLASH_KEY = 'sumate_splash_ts';
+  private readonly SPLASH_INTERVALO_MS = 6 * 60 * 60 * 1000; // se muestra como máximo cada 6 horas
   private subscription: Subscription;
   public isLoggedIn: boolean = false; 
   public cartCount: number = 0;
@@ -31,6 +36,7 @@ export class AppComponent implements OnDestroy {
     private zone: NgZone,
     private supabaseService: SupabaseService,
     private navCtrl: NavController,
+    private toastCtrl: ToastController,
     private notificationsService: NotificationsService
   ) {
     this.subscription = this.router.events.subscribe(event => {
@@ -50,9 +56,32 @@ export class AppComponent implements OnDestroy {
       }
     });
 
+    this.iniciarSplash();
     this.setupStatusBar();
     this.scheduleNotification();
     this.setupDeepLinks();
+  }
+
+  /** Pantalla de carga animada: solo si pasaron más de 6 horas desde la última vez. */
+  private async iniciarSplash() {
+    let mostrar = true;
+    try {
+      const ultima = Number(localStorage.getItem(this.SPLASH_KEY) || 0);
+      mostrar = Date.now() - ultima > this.SPLASH_INTERVALO_MS;
+    } catch {}
+
+    if (mostrar) {
+      this.mostrarSplash = true;
+      try { localStorage.setItem(this.SPLASH_KEY, String(Date.now())); } catch {}
+    }
+
+    // Se oculta el splash nativo (misma imagen de fondo/logo) para continuar con la animación
+    setTimeout(() => SplashScreen.hide({ fadeOutDuration: 150 }).catch(() => {}), 50);
+
+    if (mostrar) {
+      setTimeout(() => (this.splashSaliendo = true), 1800);
+      setTimeout(() => (this.mostrarSplash = false), 2350);
+    }
   }
 
   async updateCartCount() {
@@ -93,6 +122,10 @@ export class AppComponent implements OnDestroy {
           }
         } else if (urlString.includes('/pago/fracaso')) {
           this.router.navigate(['/carro']);
+          this.toastCtrl.create({
+            message: 'El pago no se completó. Tus productos siguen en el carrito para que puedas continuar.',
+            duration: 3500, position: 'bottom', color: 'dark'
+          }).then(t => t.present());
         }
       });
     });
@@ -133,6 +166,7 @@ export class AppComponent implements OnDestroy {
            url.includes('/favoritos') ||
            url.includes('/notificaciones') ||
            url.includes('/ayuda') ||
+           url.includes('/terminos') ||
            (url.includes('/carro') && this.cartCount > 0) ||
            url === '/';
   }

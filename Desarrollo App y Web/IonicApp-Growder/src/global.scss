@@ -3,7 +3,10 @@
  * ----------------------------------------------------------------------------
  */
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap');
+/* Fuentes locales (sin red al arrancar) */
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 400 700; font-display: swap; src: url('/assets/fonts/Inter-variable.woff2') format('woff2'); }
+@font-face { font-family: 'Playfair Display'; font-style: normal; font-weight: 500 700; font-display: swap; src: url('/assets/fonts/PlayfairDisplay-variable.woff2') format('woff2'); }
+@font-face { font-family: 'Playfair Display'; font-style: italic; font-weight: 500; font-display: swap; src: url('/assets/fonts/PlayfairDisplay-italic.woff2') format('woff2'); }
 
 /* Core CSS required for Ionic components to work properly */
 @import "@ionic/angular/css/core.css";
@@ -59,6 +62,40 @@ ion-toolbar {
   --background: var(--app-surface); 
   --border-width: 0; 
 }
+
+/* Cabecera uniforme en todas las pantallas: chevron + título centrado */
+ion-header ion-toolbar {
+  --min-height: 56px;
+
+  /* Título siempre centrado respecto a la pantalla, sin importar los botones laterales */
+  ion-title {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 64px;
+    font-family: var(--brand-serif);
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--app-ink);
+    text-align: center;
+    pointer-events: none;
+  }
+
+  ion-buttons { z-index: 2; }
+
+  ion-back-button {
+    --color: var(--app-ink);
+    --icon-font-size: 30px;
+    --padding-start: 8px;
+    --padding-end: 8px;
+  }
+}
+
 
 /* Custom rounded cards and buttons */
 ion-card {
@@ -118,4 +155,123 @@ ion-alert.app-alert {
 /* Global Tab Bar padding to prevent content being hidden */
 .content-with-tabs {
   --padding-bottom: 80px;
-}
+}
+
+/* ===== Alertas y confirmaciones con el estilo de la marca (no nativo Android) ===== */
+ion-alert {
+  --background: #ffffff;
+  --min-width: 300px;
+  --max-width: 330px;
+  --backdrop-opacity: 0.4;
+}
+
+ion-alert .alert-wrapper {
+  border-radius: 28px !important;
+  box-shadow: 0 24px 60px rgba(49, 66, 53, 0.28) !important;
+  overflow: hidden !important;
+  padding: 0.75rem 0.5rem 0.5rem !important;
+  background: #ffffff !important;
+}
+
+ion-alert .alert-head {
+  padding: 1.1rem 1.5rem 0 !important;
+  text-align: center !important;
+}
+
+ion-alert .alert-title {
+  font-family: var(--brand-serif) !important;
+  font-size: 1.4rem !important;
+  font-weight: 600 !important;
+  color: var(--app-ink) !important;
+  margin: 0 !important;
+}
+
+ion-alert .alert-sub-title { text-align: center !important; color: var(--app-muted) !important; }
+
+ion-alert .alert-message {
+  padding: 0.6rem 1.5rem 1.4rem !important;
+  text-align: center !important;
+  font-family: var(--ion-font-family) !important;
+  font-size: 0.95rem !important;
+  line-height: 1.5 !important;
+  color: var(--app-muted) !important;
+  letter-spacing: 0 !important;
+  max-height: none !important;
+}
+
+ion-alert .alert-button-group {
+  display: flex !important;
+  flex-direction: column-reverse !important; /* acción principal arriba, cancelar abajo */
+  flex-wrap: nowrap !important;
+  align-items: stretch !important;
+  gap: 0.55rem !important;
+  padding: 0 1.25rem 1.1rem !important;
+  margin: 0 !important;
+}
+
+ion-alert .alert-button {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: none !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 0 1rem !important;
+  min-width: 0 !important;
+  height: 48px !important;
+  border-radius: 100px !important;
+  border: 1.5px solid var(--app-line) !important;
+  background: #ffffff !important;
+  color: var(--app-ink) !important;
+  font-family: var(--ion-font-family) !important;
+  font-size: 0.95rem !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  text-align: center !important;
+  overflow: hidden !important;
+}
+
+ion-alert .alert-button .alert-button-inner {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+  text-align: center !important;
+  white-space: nowrap !important;
+}
+
+/* Acción principal (último botón) */
+ion-alert .alert-button:last-child {
+  background: var(--ion-color-primary) !important;
+  border-color: var(--ion-color-primary) !important;
+  color: #ffffff !important;
+}
+
+/* Acción destructiva */
+ion-alert .alert-button.alert-button-role-destructive {
+  background: #e11d48 !important;
+  border-color: #e11d48 !important;
+  color: #ffffff !important;
+}
+
+ion-alert .alert-button.alert-button-role-cancel {
+  background: #ffffff !important;
+  border-color: var(--app-line) !important;
+  color: var(--app-muted) !important;
+  font-weight: 500 !important;
+}
+
+/* Toasts con esquinas redondeadas */
+ion-toast {
+  --border-radius: 1rem;
+  --box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
+/* Pantallas rígidas: sin rebote / estiramiento al llegar al borde del scroll */
+html, body {
+  overscroll-behavior: none;
+}
+ion-content::part(scroll) {
+  overscroll-behavior: none;
+}

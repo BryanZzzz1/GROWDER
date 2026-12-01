@@ -2,7 +2,7 @@
 <ion-header class="ion-no-border">
   <ion-toolbar>
     <ion-buttons slot="start">
-      <ion-back-button defaultHref="/tienda"></ion-back-button>
+      <ion-back-button defaultHref="/tienda" text="" icon="chevron-back-outline"></ion-back-button>
     </ion-buttons>
     <ion-title class="brand-serif">Mi Carrito</ion-title>
     <ion-buttons slot="end">
@@ -88,13 +88,17 @@
     <div class="summary-row total-row"
       style="display: flex; justify-content: space-between; font-size: 1.15rem; font-weight: 700; color: #1a1a1a; margin-bottom: 15px;">
       <span class="label">Total a pagar</span>
-      <span class="value">${{ (mostrarPesos ? totalPesos : totalPagar) | number:'1.0-0' }}</span>
+      <span class="value" *ngIf="!mostrarUsd">${{ totalPagar | number:'1.0-0' }} <small>CLP</small></span>
+      <span class="value" *ngIf="mostrarUsd">US$ {{ totalDolares | number:'1.2-2' }}</span>
     </div>
 
     <div style="text-align: center; margin-bottom: 20px;">
       <a (click)="toggleTotal()" style="font-size: 0.85rem; color: #888; text-decoration: underline; cursor: pointer;">
-        Mostrar en {{ mostrarPesos ? 'dólares' : 'pesos chilenos' }}
+        {{ mostrarUsd ? 'Volver a pesos chilenos (CLP)' : 'Ver equivalente en dólares (USD)' }}
       </a>
+      <p *ngIf="mostrarUsd && tasaClpPorUsd" style="margin: 6px 0 0; font-size: 0.75rem; color: #8C7762;">
+        Referencial: 1 USD = ${{ tasaClpPorUsd | number:'1.0-0' }} CLP. El cobro se realiza en pesos chilenos.
+      </p>
     </div>
 
     <button class="btn-primary checkout-btn" (click)="irAComprar()"

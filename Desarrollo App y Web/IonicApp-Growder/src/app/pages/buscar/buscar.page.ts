@@ -29,7 +29,6 @@ export class BuscarPage implements OnInit {
 
   ngOnInit() {
     this.favs.ids$.subscribe(ids => this.favIds = ids);
-    this.cargarProductos();
   }
 
   ionViewWillEnter() {

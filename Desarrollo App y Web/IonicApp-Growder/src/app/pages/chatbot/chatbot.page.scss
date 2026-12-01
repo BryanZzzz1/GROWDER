@@ -148,3 +148,70 @@
     &:disabled { opacity: 0.4; }
   }
 }
+
+
+/* Preguntas frecuentes (basadas en los Términos y Condiciones) */
+.faq-bar {
+  padding: 0.4rem 0.8rem 0;
+  background: #fff;
+
+  .faq-toggle {
+    border: 0;
+    background: var(--ion-color-primary);
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0.35rem 0.75rem;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+  }
+}
+
+.faq-panel {
+  max-height: 38vh;
+  overflow-y: auto;
+  padding: 0.6rem 0.8rem;
+  background: #fff;
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+
+  .faq-group { margin-bottom: 0.6rem; }
+
+  .faq-group-title {
+    margin: 0 0 0.3rem;
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--app-muted);
+  }
+
+  .faq-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+
+    button {
+      border: 1px solid rgba(0, 0, 0, 0.12);
+      background: var(--app-bg);
+      color: var(--app-ink);
+      font-size: 0.75rem;
+      text-align: left;
+      padding: 0.35rem 0.65rem;
+      border-radius: 999px;
+
+      &:disabled { opacity: 0.5; }
+    }
+  }
+
+  .faq-terms {
+    border: 0;
+    background: transparent;
+    color: var(--ion-color-primary);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-decoration: underline;
+    padding: 0.2rem 0;
+  }
+}

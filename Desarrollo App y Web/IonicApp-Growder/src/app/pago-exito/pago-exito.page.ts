@@ -71,6 +71,13 @@ export class PagoExitoPage implements OnInit {
         if (rpcError) throw new Error(rpcError.message);
         console.log('Stock descontado, historial guardado y carrito vaciado.');
 
+        // Respaldo: el carrito se vacía solo cuando el pago ya fue confirmado
+        await this.supabase.client.from('carrito').delete().eq('user_id', userId);
+
+        // Historial de compras: se asegura SOLO tras confirmar el pago y sin duplicar
+        // (si el procedimiento de la base ya lo escribió, no se vuelve a insertar).
+        await this.asegurarHistorial(userId);
+
         // 2. Cambiar estado del pedido a 'pagado'
         await this.supabase.client
           .from('pedidos')
@@ -85,6 +92,48 @@ export class PagoExitoPage implements OnInit {
       }
     }
     this.procesando = false;
+  }
+
+  /** Inserta en historial_compras los ítems del pedido pagado que aún no estén registrados. */
+  private async asegurarHistorial(userId: string) {
+    try {
+      const { data: pedido } = await this.supabase.client
+        .from('pedidos')
+        .select('items, created_at')
+        .eq('codigo_pedido', this.orden)
+        .maybeSingle();
+      const items: any[] = Array.isArray(pedido?.items) ? pedido!.items : [];
+      if (!items.length) return;
+
+      // Margen de 2 minutos antes de crear el pedido, por diferencias de reloj
+      const desde = new Date(new Date(pedido!.created_at).getTime() - 2 * 60 * 1000).toISOString();
+      const { data: existentes } = await this.supabase.client
+        .from('historial_compras')
+        .select('idproducto')
+        .eq('user_id', userId)
+        .gte('fecha', desde);
+      const yaRegistrados = new Set((existentes || []).map((r: any) => r.idproducto));
+
+      const faltantes = items
+        .filter(it => !yaRegistrados.has(it.idproducto))
+        .map(it => ({
+          user_id: userId,
+          idproducto: it.idproducto,
+          nombre: it.nombre,
+          descripcion: '',
+          precio: it.precio,
+          cantidad: it.cantidad || 1,
+          foto: typeof it.imagen === 'string' && /^(https?:|data:)/.test(it.imagen) ? it.imagen : '',
+          fecha: new Date().toISOString()
+        }));
+
+      if (faltantes.length) {
+        const { error } = await this.supabase.client.from('historial_compras').insert(faltantes);
+        if (error) console.error('[PagoExito] Error registrando historial:', error);
+      }
+    } catch (e) {
+      console.error('[PagoExito] No se pudo asegurar el historial:', e);
+    }
   }
 
   // NUEVO MÉTODO PARA ENVIAR EL CORREO
@@ -103,7 +152,7 @@ export class PagoExitoPage implements OnInit {
       }
 
       // 2. Calcular el IVA matemáticamente (ya que no está en la BD)
-      const iva = Math.round(pedido.subtotal - pedido.subtotal / 1.19);
+      const iva = Math.round(pedido.subtotal * 0.19);
 
       // 3. Formatear la dirección
       const direccionCompleta = `${pedido.direccion}, ${pedido.depto ? 'Depto ' + pedido.depto + ', ' : ''}${pedido.comuna}, ${pedido.region}`;

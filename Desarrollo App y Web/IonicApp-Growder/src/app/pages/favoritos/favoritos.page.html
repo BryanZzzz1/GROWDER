@@ -1,7 +1,14 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/user-profile" text="" icon="chevron-back-outline"></ion-back-button>
+    </ion-buttons>
+    <ion-title class="brand-serif">Mis Favoritos</ion-title>
+  </ion-toolbar>
+</ion-header>
+
 <ion-content [fullscreen]="true" class="fav-content">
   <main class="fav-shell">
-    <button class="back-btn" (click)="volver()"><ion-icon name="arrow-back-outline"></ion-icon><span>VOLVER</span></button>
-    <h1 class="brand-serif">Mis Favoritos</h1>
     <p class="sub">Los productos que guardaste, solo visibles para ti.</p>
 
     <div *ngIf="cargando" class="center"><ion-spinner name="crescent" color="primary"></ion-spinner></div>
@@ -9,7 +16,7 @@
     <div class="product-grid" *ngIf="!cargando && productos.length">
       <article class="product-card" *ngFor="let producto of productos" (click)="ver(producto)">
         <div class="image-wrapper">
-          <img [src]="producto.foto || 'assets/img/placeholder.svg'" [alt]="producto.nombre" (error)="$any($event.target).src = 'assets/img/placeholder.svg'" />
+          <img loading="lazy" decoding="async" [src]="producto.foto || 'assets/img/placeholder.svg'" [alt]="producto.nombre" (error)="$any($event.target).src = 'assets/img/placeholder.svg'" />
           <button class="fav-btn active" (click)="quitar(producto, $event)" aria-label="Quitar de favoritos">
             <ion-icon name="heart"></ion-icon>
           </button>

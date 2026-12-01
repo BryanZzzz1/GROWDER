@@ -39,7 +39,6 @@ export class TiendaPage implements OnInit {
   ) { }
 
   ngOnInit() {
-    this.cargarDatos();
     this.favs.ids$.subscribe(ids => this.favIds = ids);
     this.notif.noLeidas$.subscribe(n => this.noLeidas = n);
     this.bd.isUserLoggedIn.subscribe(async status => {

@@ -1,15 +1,21 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/user-profile" text="" icon="chevron-back-outline"></ion-back-button>
+    </ion-buttons>
+    <ion-title class="brand-serif">Mis Compras</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="confirmarLimpiarHistorial()" *ngIf="historialCompras.length > 0" aria-label="Limpiar historial">
+        <ion-icon name="trash-outline" slot="icon-only"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
 <ion-content [fullscreen]="true" class="compras-content">
   <ion-refresher slot="fixed" (ionRefresh)="doRefresh($event)">
     <ion-refresher-content></ion-refresher-content>
   </ion-refresher>
-
-  <div class="header-container">
-    <button class="btn-back" routerLink="/user-profile">
-      <ion-icon name="arrow-back-outline"></ion-icon>
-      <span>VOLVER</span>
-    </button>
-    <h1 class="page-title">Mis Compras</h1>
-  </div>
 
   <div class="content-body">
     <div class="intro-section">
@@ -29,11 +35,14 @@
         
         <!-- Cabecera de la orden -->
         <div class="card-header">
-          <span class="order-id">Pedido #{{ item.id }}</span>
+          <span class="order-id">Compra #{{ item.id }}</span>
           <span class="order-badge" [ngClass]="item.estado?.toLowerCase() || 'recibido'">
             <ion-icon name="checkmark-circle"></ion-icon>
             {{ item.estado || 'Recibido' }}
           </span>
+          <button class="btn-delete" (click)="confirmarEliminar(item)" aria-label="Eliminar de mi historial">
+            <ion-icon name="trash-outline"></ion-icon>
+          </button>
         </div>
 
         <div class="card-divider"></div>

@@ -378,3 +378,24 @@
   display: flex; align-items: center; justify-content: center;
 }
 .fav-btn.active ion-icon { color: #e11d48; }
+
+
+/* Carrusel horizontal: los productos se deslizan hacia el lado */
+.catalog-section .product-grid {
+  display: flex;
+  gap: 0.9rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  margin: 0 -1.25rem;
+  padding: 0.25rem 1.25rem 1rem;
+
+  &::-webkit-scrollbar { display: none; }
+
+  .product-card {
+    flex: 0 0 46%;
+    max-width: 190px;
+    scroll-snap-align: start;
+  }
+}

@@ -34,6 +34,7 @@
     "@capacitor/local-notifications": "^6.1.0",
     "@capacitor/splash-screen": "^6.0.2",
     "@capacitor/status-bar": "^6.0.1",
+    "@capgo/inappbrowser": "^6.10.0",
     "@ionic/angular": "^8.0.0",
     "@supabase/supabase-js": "^2.115.0",
     "cordova-plugin-nativestorage": "^2.3.2",

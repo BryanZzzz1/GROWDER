@@ -1,6 +1,6 @@
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { Router } from '@angular/router';
-import { ToastController } from '@ionic/angular';
+import { AlertController, ToastController } from '@ionic/angular';
 import { ServicebdService } from '../../services/servicesbd.service';
 
 interface Compra {
@@ -26,6 +26,7 @@ export class HistorialComprasPage implements OnInit {
     private bd: ServicebdService,
     private router: Router,
     private toastController: ToastController,
+    private alertController: AlertController,
     private cdr: ChangeDetectorRef
   ) { }
 
@@ -82,5 +83,56 @@ export class HistorialComprasPage implements OnInit {
     // Usar pedido_id, id o codigo_pedido según corresponda al objeto aplanado
     const identificador = item.pedido_id || item.codigo_pedido || item.id;
     this.router.navigate(['/detalle-pedido', identificador]);
+  }
+
+  async confirmarEliminar(item: Compra) {
+    const alert = await this.alertController.create({
+      header: 'Eliminar compra',
+      message: `¿Quitar "${item.nombre}" de tu historial? Esto no afecta tu pedido ya realizado.`,
+      buttons: [
+        { text: 'Cancelar', role: 'cancel' },
+        { text: 'Eliminar', role: 'destructive', handler: () => this.eliminarItem(item) }
+      ]
+    });
+    await alert.present();
+  }
+
+  async confirmarLimpiarHistorial() {
+    const alert = await this.alertController.create({
+      header: 'Limpiar historial',
+      message: '¿Eliminar todas las compras de tu historial? Esta acción no se puede deshacer.',
+      buttons: [
+        { text: 'Cancelar', role: 'cancel' },
+        { text: 'Limpiar todo', role: 'destructive', handler: () => this.limpiarTodo() }
+      ]
+    });
+    await alert.present();
+  }
+
+  private async eliminarItem(item: Compra) {
+    const ok = await this.bd.eliminarCompraHistorial(item.id);
+    if (ok) {
+      this.historialCompras = this.historialCompras.filter(c => c.id !== item.id);
+      this.mostrarToast('Compra eliminada del historial', 'dark');
+    } else {
+      this.mostrarToast('No se pudo eliminar. Inténtalo de nuevo.', 'danger');
+    }
+    this.cdr.detectChanges();
+  }
+
+  private async limpiarTodo() {
+    const ok = await this.bd.limpiarHistorialCompras();
+    if (ok) {
+      this.historialCompras = [];
+      this.mostrarToast('Historial limpiado', 'dark');
+    } else {
+      this.mostrarToast('No se pudo limpiar el historial. Inténtalo de nuevo.', 'danger');
+    }
+    this.cdr.detectChanges();
+  }
+
+  private async mostrarToast(message: string, color: string) {
+    const toast = await this.toastController.create({ message, color, duration: 2200, position: 'bottom' });
+    await toast.present();
   }
 }

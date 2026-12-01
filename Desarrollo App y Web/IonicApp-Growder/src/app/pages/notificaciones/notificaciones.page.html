@@ -1,11 +1,18 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tienda" text="" icon="chevron-back-outline"></ion-back-button>
+    </ion-buttons>
+    <ion-title class="brand-serif">Notificaciones</ion-title>
+  </ion-toolbar>
+</ion-header>
+
 <ion-content [fullscreen]="true" class="notif-content">
   <ion-refresher slot="fixed" (ionRefresh)="refrescar($event)">
     <ion-refresher-content></ion-refresher-content>
   </ion-refresher>
   <main class="notif-shell">
-    <button class="back-btn" (click)="volver()"><ion-icon name="arrow-back-outline"></ion-icon><span>VOLVER</span></button>
     <div class="head">
-      <h1 class="brand-serif">Notificaciones</h1>
       <button class="mark-all" *ngIf="hayNoLeidas" (click)="marcarTodas()">Marcar todas</button>
     </div>
 

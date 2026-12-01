@@ -12,3 +12,5 @@
   .body { flex:1; strong{color:var(--app-ink); font-size:.92rem;} p{margin:.2rem 0; color:var(--app-muted); font-size:.85rem; line-height:1.4;} small{color:var(--app-muted); font-size:.72rem;} }
   .dot { width:10px; height:10px; border-radius:50%; background:#e11d48; margin-top:.3rem; } }
 .empty { text-align:center; padding:3rem 1rem; color:var(--app-muted); ion-icon{font-size:3rem; opacity:.5;} }
+
+.head { justify-content: flex-end; min-height: 1.5rem; }

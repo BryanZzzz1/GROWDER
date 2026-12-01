@@ -1,11 +1,13 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, NgZone, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ServicebdService } from '../services/servicesbd.service';
 import { Productos } from '../services/productos';
-import { ToastController } from '@ionic/angular';
+import { AlertController, ToastController } from '@ionic/angular';
 import { SupabaseService } from '../services/supabase.service';
+import { App } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
+import { InAppBrowser, ToolBarType } from '@capgo/inappbrowser';
 
 @Component({
   selector: 'app-checkout',
@@ -49,7 +51,9 @@ export class CheckoutPage implements OnInit {
     private bd: ServicebdService,
     private router: Router,
     private toastController: ToastController,
-    private supabase: SupabaseService
+    private alertController: AlertController,
+    private supabase: SupabaseService,
+    private zone: NgZone
   ) {
     this.checkoutForm = this.fb.group({
       nombre: ['', Validators.required],
@@ -89,9 +93,8 @@ export class CheckoutPage implements OnInit {
 
   calcularTotales() {
     this.totalProductos = this.carrito.reduce((acc, prod) => acc + (prod.precio * (prod.cantidad || 1)), 0);
-    // Los precios ya incluyen IVA: se desglosa, no se suma
-    this.iva = Math.round(this.totalProductos - this.totalProductos / 1.19);
-    this.totalFinal = this.totalProductos + this.costoEnvioFijo;
+    this.iva = Math.round(this.totalProductos * 0.19);
+    this.totalFinal = this.totalProductos + this.iva + this.costoEnvioFijo;
   }
 
   async procesarPago() {
@@ -151,25 +154,8 @@ export class CheckoutPage implements OnInit {
         throw new Error(`Error BD (${dbError.code}): ${dbError.message}`);
       }
 
-      // 2. Registrar en historial de compras
-      const itemsHistorial = this.carrito.map(p => ({
-        idproducto: p.idproducto,
-        nombre: p.nombre,
-        descripcion: p.descripcion || '',
-        precio: p.precio,
-        cantidad: p.cantidad || 1,
-        user_id: usuarioId,
-        foto: p.foto || 'assets/img/placeholder.svg',
-        fecha: new Date().toISOString()
-      }));
-
-      const { error: errorHistorial } = await this.supabase.client
-        .from('historial_compras')
-        .insert(itemsHistorial);
-
-      if (errorHistorial) {
-        console.error('[CHECKOUT] Error en historial_compras:', errorHistorial);
-      }
+      // 2. El historial de compras NO se escribe aquí: se registra en /pago-exito
+      //    cuando el pago queda confirmado (evita compras fantasma si se cancela el pago).
 
       // 3. Reservar Stock temporalmente
       try {
@@ -200,15 +186,13 @@ export class CheckoutPage implements OnInit {
 
       // ELIMINADO: Ya no disparamos el correo aquí.
 
-      // 5. Vaciar carrito y redirigir
-      await this.bd.vaciarCarrito();
-      this.presentToast('Redirigiendo al pago seguro...', 'success');
-
+      // 5. Abrir la pasarela. El carrito NO se vacía aquí: se vacía recién cuando el pago
+      //    se confirma en /pago-exito, así un pago cancelado conserva los productos.
       if (gatewayData?.url) {
-        // Navegador del sistema: al volver con suemate://pago/... la app lo cierra y navega a /pago-exito
-        await Browser.open({ url: gatewayData.url });
+        this.presentToast('Redirigiendo al pago seguro...', 'success');
+        await this.abrirPasarela(gatewayData.url);
       } else {
-        this.router.navigate(['/historial-compras']);
+        this.presentToast('No se pudo iniciar el pago. Inténtalo nuevamente.', 'danger');
       }
 
     } catch (err: any) {
@@ -216,6 +200,119 @@ export class CheckoutPage implements OnInit {
       this.presentToast(err.message || 'Error al procesar el pedido', 'danger');
     } finally {
       this.procesando = false;
+    }
+  }
+
+  /**
+   * Abre la pasarela (Webpay / Mercado Pago) en un navegador INTEGRADO a la app.
+   * Cuando la pasarela vuelve a /api/pago/mobile-redirect se detecta la URL, se cierra
+   * el navegador y se navega dentro de la app a /pago-exito o /carro.
+   */
+  private async abrirPasarela(url: string) {
+    // Mercado Pago necesita su interfaz completa (inicio de sesión / cuenta de prueba): navegador del sistema.
+    // Webpay Plus se muestra dentro de la app.
+    if (this.metodoPagoSeleccionado === 'mercadopago') {
+      await this.abrirEnNavegadorExterno(url);
+    } else {
+      await this.abrirEnNavegadorIntegrado(url);
+    }
+  }
+
+  /** Navegador del sistema (Chrome). Al terminar, el deep link suemate://pago/... devuelve a la app. */
+  private async abrirEnNavegadorExterno(url: string) {
+    let resuelto = false;
+    const urlSub = await App.addListener('appUrlOpen', (e) => {
+      if (e.url.includes('/pago/')) resuelto = true;
+    });
+    const finSub = await Browser.addListener('browserFinished', () => {
+      setTimeout(async () => {
+        try { await urlSub.remove(); await finSub.remove(); } catch {}
+        // Si volvió sin completar el pago, se ofrece continuar
+        if (!resuelto) this.zone.run(() => this.ofrecerReintento(url));
+      }, 800);
+    });
+    await Browser.open({ url });
+  }
+
+  private async abrirEnNavegadorIntegrado(url: string) {
+    let resuelto = false;
+    const limpiar = async (...handles: any[]) => {
+      for (const h of handles) { try { await h?.remove(); } catch {} }
+    };
+
+    try {
+      const urlListener = await InAppBrowser.addListener('urlChangeEvent', async (ev) => {
+        if (resuelto) return;
+        const destino = this.resolverRetornoPago(ev.url);
+        if (!destino) return;
+        resuelto = true;
+        await limpiar(urlListener, closeListener);
+        try { await InAppBrowser.close(); } catch {}
+        this.zone.run(() => this.router.navigate(destino.ruta, { queryParams: destino.queryParams }));
+      });
+
+      const closeListener = await InAppBrowser.addListener('closeEvent', async () => {
+        if (resuelto) return;
+        resuelto = true;
+        await limpiar(urlListener, closeListener);
+        this.zone.run(() => this.ofrecerReintento(url));
+      });
+
+      await InAppBrowser.openWebView({
+        url,
+        title: 'Pago seguro',
+        toolbarType: ToolBarType.NAVIGATION,
+        showReloadButton: false,
+        visibleTitle: true
+      });
+    } catch (e) {
+      console.warn('[CHECKOUT] Navegador integrado no disponible, usando navegador del sistema:', e);
+      await Browser.open({ url });
+    }
+  }
+
+  /** El usuario volvió sin pagar: se le da la opción de continuar con la compra. */
+  private async ofrecerReintento(url: string) {
+    const alert = await this.alertController.create({
+      header: 'Pago no completado',
+      message: 'Tu pedido sigue pendiente y tus productos continúan en el carrito. ¿Quieres continuar con el pago?',
+      buttons: [
+        { text: 'Volver al carrito', role: 'cancel', handler: () => { this.router.navigate(['/carro']); } },
+        { text: 'Continuar pago', handler: () => { this.abrirPasarela(url); } }
+      ]
+    });
+    await alert.present();
+  }
+
+  /** Interpreta la URL de retorno de la pasarela (misma lógica que /api/pago/mobile-redirect). */
+  private resolverRetornoPago(rawUrl: string): { ruta: string[]; queryParams?: any } | null {
+    try {
+      if (!rawUrl) return null;
+      // Deep link directo (por si la pasarela / la web lo usa)
+      const esDeepLink = rawUrl.startsWith('suemate://');
+      if (!esDeepLink && !rawUrl.includes('/api/pago/mobile-redirect')) return null;
+
+      const u = new URL(rawUrl.replace('suemate://', 'https://suemate.local/'));
+      const p = u.searchParams;
+      const status = p.get('status');
+      const tokenWs = p.get('token_ws');
+      const tbkToken = p.get('TBK_TOKEN');
+      const orden = p.get('orden');
+      const monto = p.get('monto');
+
+      if (esDeepLink && u.pathname.includes('/pago/fracaso')) return { ruta: ['/carro'] };
+      if (esDeepLink && u.pathname.includes('/pago/exito')) {
+        return { ruta: ['/pago-exito'], queryParams: { orden, monto, token_ws: tokenWs, metodo: p.get('metodo') } };
+      }
+      if (status === 'approved') {
+        return { ruta: ['/pago-exito'], queryParams: { orden, monto, metodo: 'mercadopago' } };
+      }
+      if (status && status !== 'approved') return { ruta: ['/carro'] };
+      if (tbkToken) return { ruta: ['/carro'] };
+      if (tokenWs) return { ruta: ['/pago-exito'], queryParams: { token_ws: tokenWs, metodo: 'webpay' } };
+      return null; // aún sin parámetros: seguir esperando
+    } catch {
+      return null;
     }
   }
 

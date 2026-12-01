@@ -1,0 +1,47 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/ayuda" text="" icon="chevron-back-outline"></ion-back-button>
+    </ion-buttons>
+    <ion-title class="brand-serif">Términos y Condiciones</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true" class="terms-content">
+  <main class="terms-shell">
+    <header class="terms-hero">
+      <span class="terms-kicker">SUMATECL</span>
+      <h1 class="brand-serif">Términos y Condiciones</h1>
+      <p class="terms-date">Última actualización: {{ actualizacion }}</p>
+    </header>
+
+    <section class="terms-summary" aria-label="Resumen rápido">
+      <p class="summary-title">Lo esencial en 30 segundos</p>
+      <div class="summary-item" *ngFor="let r of resumen">
+        <ion-icon [name]="r.icono"></ion-icon>
+        <div>
+          <strong>{{ r.titulo }}</strong>
+          <span>{{ r.texto }}</span>
+        </div>
+      </div>
+    </section>
+
+    <article class="terms-card" *ngFor="let s of secciones; let i = index">
+      <h2 class="brand-serif"><span class="num">{{ i + 1 }}</span>{{ s.titulo }}</h2>
+
+      <p *ngFor="let p of s.parrafos" [innerHTML]="p"></p>
+
+      <ul *ngIf="s.lista?.length">
+        <li *ngFor="let l of s.lista" [innerHTML]="l"></li>
+      </ul>
+
+      <ol class="steps" *ngIf="s.pasos?.length">
+        <li *ngFor="let paso of s.pasos">{{ paso }}</li>
+      </ol>
+
+      <p class="note" *ngIf="s.nota" [innerHTML]="s.nota"></p>
+    </article>
+
+    <p class="terms-end">Gracias por leer. Si tienes dudas, escríbenos a <a href="mailto:growderinc@gmail.com">growderinc&#64;gmail.com</a>.</p>
+  </main>
+</ion-content>

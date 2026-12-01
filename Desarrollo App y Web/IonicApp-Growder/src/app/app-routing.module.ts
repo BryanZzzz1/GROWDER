@@ -1,5 +1,6 @@
 import { NgModule } from '@angular/core';
-import { PreloadAllModules, RouterModule, Routes } from '@angular/router';
+import { RouterModule, Routes } from '@angular/router';
+import { DelayedPreloadingStrategy } from './services/delayed-preloading.strategy';
 
 const routes: Routes = [
   {
@@ -26,6 +27,10 @@ const routes: Routes = [
   {
     path: 'ayuda',
     loadChildren: () => import('./pages/ayuda/ayuda.module').then(m => m.AyudaPageModule)
+  },
+  {
+    path: 'terminos',
+    loadChildren: () => import('./pages/terminos/terminos.module').then(m => m.TerminosPageModule)
   },
   {
     path: 'chatbot',
@@ -94,7 +99,7 @@ const routes: Routes = [
 
 @NgModule({
   imports: [
-    RouterModule.forRoot(routes, { preloadingStrategy: PreloadAllModules })
+    RouterModule.forRoot(routes, { preloadingStrategy: DelayedPreloadingStrategy })
   ],
   exports: [RouterModule]
 })

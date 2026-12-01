@@ -25,14 +25,19 @@ export class AyudaPage implements OnInit {
   ) {}
 
   faqs = [
-    { icon: 'bicycle-outline', pregunta: '¿Cuánto cuesta y cuánto tarda el despacho?', respuesta: 'El envío tiene tarifa plana de $2.650 CLP a todo Chile y el despacho toma entre 24 y 48 horas hábiles.' },
+    { icon: 'bicycle-outline', pregunta: '¿Cuánto cuesta y cuánto tarda el despacho?', respuesta: 'El envío tiene tarifa plana de $2.650 CLP a todo Chile. La preparación toma entre 24 y 48 horas hábiles y la entrega entre 2 y 5 días hábiles, según tu región.' },
     { icon: 'card-outline', pregunta: '¿Qué medios de pago aceptan?', respuesta: 'Aceptamos Webpay Plus (tarjetas de crédito y débito) y Mercado Pago. El pago se realiza en un entorno seguro.' },
-    { icon: 'receipt-outline', pregunta: '¿Los precios incluyen IVA?', respuesta: 'Sí, los precios publicados incluyen IVA. Al finalizar la compra verás el desglose del IVA (19%) y el costo de envío.' },
-    { icon: 'cube-outline', pregunta: '¿Cómo reviso el estado de mi pedido?', respuesta: 'Ve a Mi Cuenta > Mis Pedidos. Allí verás cada compra y, en "Ver detalle", el seguimiento de tu envío.' },
+    { icon: 'receipt-outline', pregunta: '¿Los precios incluyen IVA?', respuesta: 'Sí, los precios están en pesos chilenos (CLP) e incluyen IVA. Al finalizar la compra verás el desglose y el costo de envío.' },
+    { icon: 'cube-outline', pregunta: '¿Cómo reviso el estado de mi pedido?', respuesta: 'Ve a Mi Cuenta > Mis Compras. Allí verás cada compra y, en "Ver detalle", el seguimiento de tu envío.' },
     { icon: 'cafe-outline', pregunta: '¿Cómo curo mi mate?', respuesta: 'Llénalo con yerba usada húmeda, déjalo reposar 24 horas y repite el proceso una vez más. Evita lavarlo con detergente.' },
     { icon: 'lock-closed-outline', pregunta: '¿Cómo cambio mi contraseña?', respuesta: 'En Mi Cuenta, entra a Seguridad e ingresa tu nueva contraseña. Si la olvidaste, usa "Recuperar contraseña" en el inicio de sesión.' },
-    { icon: 'time-outline', pregunta: '¿Qué hago si mi pedido se retrasa?', respuesta: 'Consulta el estado en Mis Pedidos o pregúntale a SuMate Bot con tu código de pedido (SM-XXXXXX).' },
+    { icon: 'refresh-outline', pregunta: '¿Cómo pido una devolución o reembolso?', respuesta: 'Escríbenos a growderinc@gmail.com con tu número de pedido y el motivo. El reembolso se realiza en un máximo de 15 días hábiles, al mismo medio de pago de la compra.' },
+    { icon: 'time-outline', pregunta: '¿Qué hago si mi pedido se retrasa?', respuesta: 'Consulta el estado en Mis Compras o pregúntale a SuMate Bot con tu código de pedido (SM-XXXXXX).' },
   ];
+
+  irATerminos() {
+    this.router.navigate(['/terminos']);
+  }
 
   irAlChat() {
     this.router.navigate(['/chatbot']);

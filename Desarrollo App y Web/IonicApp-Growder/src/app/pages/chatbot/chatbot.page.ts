@@ -1,6 +1,7 @@
 import { Component, ViewChild, ElementRef } from '@angular/core';
 import { Router } from '@angular/router';
 import { SupabaseService } from '../../services/supabase.service';
+import { PREGUNTAS_RAPIDAS } from './preguntas-rapidas';
 
 interface ChatMsg {
   role: 'user' | 'assistant';
@@ -19,6 +20,8 @@ export class ChatbotPage {
   mensajes: ChatMsg[] = [];
   texto = '';
   cargando = false;
+  panelAbierto = false;
+  readonly grupos = PREGUNTAS_RAPIDAS;
 
   readonly acciones = [
     { icon: 'cube-outline', label: 'Rastrear pedido', msg: '¿Cómo puedo rastrear mi pedido?' },
@@ -42,6 +45,7 @@ export class ChatbotPage {
   async enviar(textoRapido?: string) {
     const contenido = (textoRapido ?? this.texto).trim();
     if (!contenido || this.cargando) return;
+    this.panelAbierto = false;
 
     this.mensajes.push({ role: 'user', content: contenido });
     this.texto = '';

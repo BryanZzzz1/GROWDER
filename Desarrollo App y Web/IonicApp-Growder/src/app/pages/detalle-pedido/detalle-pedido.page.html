@@ -1,13 +1,18 @@
 <ion-header class="ion-no-border">
   <ion-toolbar>
     <ion-buttons slot="start">
-      <ion-back-button defaultHref="/historial-compras" text="" icon="arrow-back" class="circular-btn"></ion-back-button>
+      <ion-back-button defaultHref="/historial-compras" text="" icon="chevron-back-outline"></ion-back-button>
     </ion-buttons>
-    <ion-title class="brand-serif">Pedido #SM-{{ pedidoId }}</ion-title>
+    <ion-title class="brand-serif">Detalle de Compra</ion-title>
   </ion-toolbar>
 </ion-header>
 
 <ion-content [fullscreen]="true" class="tracking-content">
+  <div class="empty-detail" *ngIf="cargado && !pedido" style="text-align:center; padding: 3rem 1.5rem; color: var(--app-muted);">
+    <ion-icon name="receipt-outline" style="font-size: 3rem; opacity: .5;"></ion-icon>
+    <p>No pudimos cargar el detalle de esta compra.</p>
+  </div>
+
   <main class="tracking-shell" *ngIf="pedido">
     
     <!-- Tracking Stepper -->
@@ -68,7 +73,7 @@
         <ion-icon name="location-outline"></ion-icon>
         <div>
           <strong>Dirección de Entrega</strong>
-          <span>{{ pedido.direccion || 'Dirección no disponible' }}</span>
+          <span>{{ pedido.direccion ? (pedido.direccion + (pedido.comuna ? ', ' + pedido.comuna : '')) : 'Dirección no disponible' }}</span>
           <small *ngIf="pedido.instrucciones">Notas: {{ pedido.instrucciones }}</small>
         </div>
       </div>
@@ -77,26 +82,33 @@
     <!-- Order Summary -->
     <section class="info-card receipt-card">
       <h3 class="card-title">Comprobante de Compra</h3>
+      <p class="receipt-meta" style="margin: 0 0 .75rem; color: var(--app-muted); font-size: .85rem;">
+        <span *ngIf="pedido.codigo_pedido">Pedido {{ pedido.codigo_pedido }} · </span>{{ pedido.created_at | date:'dd/MM/yyyy HH:mm' }}
+      </p>
       
-      <ion-list lines="none" class="receipt-list">
-        <ion-item *ngFor="let item of pedido?.items">
-          <ion-thumbnail slot="start">
-            <img [src]="item.imagen || item.foto || 'assets/img/placeholder.svg'" alt="Producto" />
-          </ion-thumbnail>
-          <ion-label>
-            <h2>{{ item.nombre }}</h2>
-            <p>Cantidad: {{ item.cantidad }}</p>
-            <p>Precio unitario: {{ item.precio | currency:'CLP':'symbol-narrow':'1.0-0' }}</p>
-          </ion-label>
-        </ion-item>
-      </ion-list>
+      <div class="purchase-list">
+        <div class="purchase-item" *ngFor="let item of pedido?.items">
+          <div class="purchase-thumb">
+            <img [src]="item.foto || 'assets/img/placeholder.svg'" [alt]="item.nombre"
+              (error)="$any($event.target).src = 'assets/img/placeholder.svg'" />
+          </div>
+          <div class="purchase-info">
+            <h4 class="purchase-name">{{ item.nombre }}</h4>
+            <div class="purchase-meta">
+              <span class="qty-chip">x{{ item.cantidad }}</span>
+              <span class="unit-price">{{ item.precio | currency:'CLP':'symbol-narrow':'1.0-0' }} c/u</span>
+            </div>
+          </div>
+          <div class="purchase-total">{{ (item.precio * item.cantidad) | currency:'CLP':'symbol-narrow':'1.0-0' }}</div>
+        </div>
+      </div>
 
       <div class="receipt-totals">
         <div class="tot-row">
           <span>Subtotal</span>
           <span>{{ pedido.subtotal | currency:'CLP':'symbol-narrow':'1.0-0' }}</span>
         </div>
-        <div class="tot-row">
+        <div class="tot-row" *ngIf="pedido.costo_envio !== null && pedido.costo_envio !== undefined">
           <span>Costo de envío</span>
           <span>{{ pedido.costo_envio | currency:'CLP':'symbol-narrow':'1.0-0' }}</span>
         </div>

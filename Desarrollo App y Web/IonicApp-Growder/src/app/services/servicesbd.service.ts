@@ -128,14 +128,18 @@ export class ServicebdService {
       // Si está logueado, leemos directo de Supabase
       const { data, error } = await this.supabaseService.client
         .from('carrito')
-        .select('idproducto, nombre, descripcion, precio, cantidad')
+        .select('idproducto, nombre, descripcion, precio, cantidad, producto:idproducto ( foto )')
         .eq('user_id', userId);
 
       if (error) {
         console.error('Error obteniendo carrito de la nube:', error);
         return [];
       }
-      return data as Productos[];
+      // La tabla carrito no guarda la foto: se toma la real desde producto
+      return (data || []).map((item: any) => {
+        const { producto, ...resto } = item;
+        return { ...resto, foto: producto?.foto || '' } as Productos;
+      });
     } else {
       // Si es invitado, lee local
       return this.obtenerCarritoBase();
@@ -154,10 +158,15 @@ export class ServicebdService {
         .maybeSingle();
 
       if (existing) {
-        // 2. Si existe, sumamos la cantidad
+        const stock = producto.cantidad;
+        if (typeof stock === 'number' && existing.cantidad + 1 > stock) {
+          await this.alertService.toast('No hay más unidades disponibles de este artículo', 'close-circle-outline');
+          return;
+        }
+        // 2. Si existe, sumamos 1 unidad
         await this.supabaseService.client
           .from('carrito')
-          .update({ cantidad: existing.cantidad + (producto.cantidad || 1) })
+          .update({ cantidad: existing.cantidad + 1 })
           .eq('id', existing.id);
       } else {
         // 3. Si no existe, lo insertamos
@@ -169,7 +178,7 @@ export class ServicebdService {
             nombre: producto.nombre,
             descripcion: producto.descripcion || '',
             precio: producto.precio,
-            cantidad: producto.cantidad || 1
+            cantidad: 1 // OJO: producto.cantidad es el STOCK, no la cantidad a comprar
           });
       }
     } else {
@@ -288,6 +297,31 @@ export class ServicebdService {
       const valida = (f: any) => typeof f === 'string' && /^(https?:|data:)/.test(f);
       return { ...i, foto: valida(real) ? real : (valida(i.foto) ? i.foto : '') };
     });
+  }
+
+  /** Elimina una fila del historial del usuario autenticado. */
+  async eliminarCompraHistorial(id: number | string): Promise<boolean> {
+    const userId = await this.getUserId();
+    if (!userId) return false;
+    const { error, count } = await this.supabaseService.client
+      .from('historial_compras')
+      .delete({ count: 'exact' })
+      .eq('user_id', userId)
+      .eq('id', id);
+    if (error) { console.error('Error eliminando compra del historial:', error); return false; }
+    return (count ?? 0) > 0;
+  }
+
+  /** Vacía todo el historial del usuario autenticado (no toca la tabla pedidos). */
+  async limpiarHistorialCompras(): Promise<boolean> {
+    const userId = await this.getUserId();
+    if (!userId) return false;
+    const { error } = await this.supabaseService.client
+      .from('historial_compras')
+      .delete()
+      .eq('user_id', userId);
+    if (error) { console.error('Error limpiando historial:', error); return false; }
+    return true;
   }
 
   // MÉTODO CORREGIDO: Ahora busca en Supabase

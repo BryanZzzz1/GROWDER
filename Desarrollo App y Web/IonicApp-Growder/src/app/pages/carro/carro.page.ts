@@ -13,8 +13,9 @@ import { firstValueFrom } from 'rxjs';
 })
 export class CarroPage implements OnInit {
   carrito: Productos[] = [];
-  totalPesos: number = 0;
-  mostrarPesos: boolean = false;
+  /** Pesos chilenos por 1 USD (tasa de cambio). Los precios SIEMPRE están en CLP. */
+  tasaClpPorUsd: number | null = null;
+  mostrarUsd: boolean = false;
 
   // Costo fijo de despacho
   costoDespacho: number = 2650;
@@ -57,39 +58,47 @@ export class CarroPage implements OnInit {
     return this.carrito.reduce((acc, p) => acc + ((p.precio || 0) * (p.cantidad || 1)), 0);
   }
 
+  // Los precios publicados son NETOS: el IVA (19%) se suma al pagar.
+  // Misma fórmula que el checkout, para que el monto sea idéntico en ambas pantallas.
   get iva() {
-    return Math.round(this.subtotal - (this.subtotal / 1.19));
+    return Math.round(this.subtotal * 0.19);
   }
 
   get subtotalNeto() {
-    return this.subtotal - this.iva;
+    return this.subtotal;
   }
 
   get totalPagar() {
-    return this.subtotal + this.costoDespacho;
+    return this.subtotal + this.iva + this.costoDespacho;
   }
 
   // ==========================================
   // CÁLCULOS DE DIVISAS ORIGINALES
   // ==========================================
 
-  async calcularTotal() {
-    const totalDolares = this.subtotal;
-    await this.convertirADolares(totalDolares);
+  /** Total a pagar convertido a dólares (CLP / tasa). */
+  get totalDolares(): number | null {
+    return this.tasaClpPorUsd ? this.totalPagar / this.tasaClpPorUsd : null;
   }
 
-  async convertirADolares(totalDolares: number) {
+  async calcularTotal() {
     try {
-      const valorDolar = await firstValueFrom(this.exchangeRateService.getDollarValue());
-      this.totalPesos = totalDolares * valorDolar;
+      this.tasaClpPorUsd = await firstValueFrom(this.exchangeRateService.getDollarValue());
     } catch (error) {
       console.error('Error al obtener el valor del dólar:', error);
-      this.presentToast('No se pudo obtener el valor del dólar.');
+      this.tasaClpPorUsd = null;
     }
   }
 
-  toggleTotal() {
-    this.mostrarPesos = !this.mostrarPesos;
+  async toggleTotal() {
+    if (!this.mostrarUsd && !this.tasaClpPorUsd) {
+      await this.calcularTotal();
+      if (!this.tasaClpPorUsd) {
+        this.presentToast('No se pudo obtener el valor del dólar.');
+        return;
+      }
+    }
+    this.mostrarUsd = !this.mostrarUsd;
   }
 
   async presentAlert(producto: Productos) {

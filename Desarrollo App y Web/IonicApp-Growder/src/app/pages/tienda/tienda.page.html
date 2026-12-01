@@ -37,7 +37,7 @@
     <!-- Promo Banner -->
     <section class="promo-banner full-image-banner" *ngIf="!searchQuery" style="padding: 0; background: transparent; border-radius: 1.5rem; overflow: hidden; margin-bottom: 1.5rem; cursor: pointer;">
       <!-- Asegúrate de guardar la imagen adjunta en esta ruta o actualiza el nombre del archivo -->
-      <img src="../../../assets/img/banner-sumate.png" alt="50% de Descuento en tu primer envío" style="width: 100%; display: block; object-fit: cover;" />
+      <img src="assets/img/banner-sumate.webp" alt="50% de Descuento en tu primer envío" style="width: 100%; display: block; object-fit: cover;" />
     </section>
 
     <!-- Chips Filters -->
@@ -61,7 +61,7 @@
       <div class="product-grid" *ngIf="filteredProductos.length; else emptyCatalog">
         <article class="product-card" *ngFor="let producto of filteredProductos" (click)="verDetalles(producto.idproducto)">
           <div class="image-wrapper">
-            <img [src]="producto.foto || 'assets/img/placeholder.svg'" [alt]="producto.nombre" (error)="$any($event.target).src = 'assets/img/placeholder.svg'" />
+            <img loading="lazy" decoding="async" [src]="producto.foto || 'assets/img/placeholder.svg'" [alt]="producto.nombre" (error)="$any($event.target).src = 'assets/img/placeholder.svg'" />
             <button class="fav-btn" [class.active]="favIds.has(producto.idproducto)" (click)="toggleFavorite(producto, $event)">
               <ion-icon [name]="favIds.has(producto.idproducto) ? 'heart' : 'heart-outline'"></ion-icon>
             </button>

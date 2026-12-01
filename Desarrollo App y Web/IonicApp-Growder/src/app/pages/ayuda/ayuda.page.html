@@ -1,9 +1,14 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/user-profile" text="" icon="chevron-back-outline"></ion-back-button>
+    </ion-buttons>
+    <ion-title class="brand-serif">Centro de Ayuda</ion-title>
+  </ion-toolbar>
+</ion-header>
+
 <ion-content [fullscreen]="true" class="help-content">
   <main class="help-shell">
-    <button class="back-btn" (click)="volver()" aria-label="Volver">
-      <ion-icon name="arrow-back-outline"></ion-icon><span>VOLVER</span>
-    </button>
-
     <section class="help-hero">
       <span class="help-kicker">CENTRO DE AYUDA</span>
       <h1 class="brand-serif">¿En qué podemos ayudarte?</h1>
@@ -39,6 +44,9 @@
       <p class="faq-more">¿No encontraste lo que buscabas?</p>
       <button class="btn-outline-chat" (click)="irAlChat()">
         <ion-icon name="chatbubbles-outline"></ion-icon> Preguntarle al bot
+      </button>
+      <button class="btn-outline-chat" (click)="irATerminos()">
+        <ion-icon name="document-text-outline"></ion-icon> Términos y Condiciones
       </button>
     </section>
 

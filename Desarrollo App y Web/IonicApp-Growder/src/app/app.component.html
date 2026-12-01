@@ -1,4 +1,18 @@
 <ion-app>
+  <!-- Pantalla de carga animada (se muestra solo cada cierto tiempo) -->
+  <div class="splash" *ngIf="mostrarSplash" [class.salir]="splashSaliendo">
+    <div class="splash-center">
+      <div class="logo-wrap">
+        <span class="ring r1"></span>
+        <span class="ring r2"></span>
+        <img class="logo" src="assets/icon/logo-splash.png" alt="SuMateCL" />
+      </div>
+      <h1 class="brand">SUMATE<span>CL</span></h1>
+      <p class="tagline">Mates y accesorios artesanales</p>
+      <div class="loader"><span></span></div>
+    </div>
+  </div>
+
   <ion-router-outlet class="content-with-tabs"></ion-router-outlet>
   
   <!-- Global Bottom Navigation Bar -->

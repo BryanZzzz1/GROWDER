@@ -1,7 +1,7 @@
 <ion-header class="ion-no-border">
   <ion-toolbar class="chat-toolbar">
     <ion-buttons slot="start">
-      <ion-button (click)="volver()" aria-label="Volver"><ion-icon name="arrow-back" slot="icon-only"></ion-icon></ion-button>
+      <ion-button (click)="volver()" aria-label="Volver"><ion-icon name="chevron-back-outline" slot="icon-only" style="font-size:30px"></ion-icon></ion-button>
     </ion-buttons>
     <div class="bot-head">
       <div class="bot-avatar"><ion-icon name="chatbubble-ellipses"></ion-icon></div>
@@ -52,6 +52,21 @@
 </ion-content>
 
 <ion-footer class="ion-no-border chat-footer">
+  <div class="faq-bar">
+    <button type="button" class="faq-toggle" (click)="panelAbierto = !panelAbierto" [attr.aria-expanded]="panelAbierto">
+      <ion-icon name="list-outline"></ion-icon> Preguntas frecuentes
+      <ion-icon [name]="panelAbierto ? 'chevron-down' : 'chevron-up'"></ion-icon>
+    </button>
+  </div>
+  <div class="faq-panel" *ngIf="panelAbierto">
+    <div class="faq-group" *ngFor="let g of grupos">
+      <p class="faq-group-title">{{ g.titulo }}</p>
+      <div class="faq-chips">
+        <button type="button" *ngFor="let q of g.preguntas" [disabled]="cargando" (click)="enviar(q)">{{ q }}</button>
+      </div>
+    </div>
+    <button type="button" class="faq-terms" (click)="irA('/terminos')">Leer Términos y Condiciones completos</button>
+  </div>
   <form class="composer" (ngSubmit)="enviar()">
     <input name="texto" [(ngModel)]="texto" placeholder="Escribe tu consulta..." autocomplete="off" [disabled]="cargando" />
     <button type="submit" [disabled]="cargando || !texto.trim()" aria-label="Enviar">

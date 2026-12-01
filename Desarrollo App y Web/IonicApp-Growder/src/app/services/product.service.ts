@@ -7,13 +7,24 @@ import { SupabaseService } from './supabase.service';
 @Injectable({ providedIn: 'root' })
 export class ProductService {
   private readonly productsSubject = new BehaviorSubject<Productos[]>([]);
+  private cache: { ts: number; data: Productos[] } | null = null;
+  private enCurso: Promise<Productos[]> | null = null;
+  private readonly TTL_MS = 30_000; // los productos se reutilizan 30 s
 
   constructor(
     private supabaseService: SupabaseService,
     private alertService: AlertService
   ) {}
 
-  async getActive(): Promise<Productos[]> {
+  /** Productos activos con caché de 30 s y consultas en curso compartidas (evita pedirlos 2 veces al abrir). */
+  async getActive(forzar = false): Promise<Productos[]> {
+    if (!forzar && this.cache && Date.now() - this.cache.ts < this.TTL_MS) return this.cache.data;
+    if (this.enCurso) return this.enCurso;
+    this.enCurso = this.cargarActivos().finally(() => { this.enCurso = null; });
+    return this.enCurso;
+  }
+
+  private async cargarActivos(): Promise<Productos[]> {
     try {
       // Pedimos las imágenes asociadas para el fallback
       const { data, error } = await this.supabaseService.client
@@ -33,6 +44,7 @@ export class ProductService {
       });
       
       this.productsSubject.next(products);
+      this.cache = { ts: Date.now(), data: products };
       return products;
     } catch (error) {
       this.alertService.handleError('Obtener Productos', error);
@@ -46,7 +58,6 @@ export class ProductService {
         .from('producto')
         .select('*')
         .eq('idproducto', id)
-        .eq('activo', true)
         .single();
       if (error) throw error;
       return data;
