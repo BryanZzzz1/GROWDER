@@ -3,10 +3,11 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { useChat } from '@ai-sdk/react';
 import { DefaultChatTransport, type UIMessage } from 'ai';
-import { X, Send, Package, HelpCircle, Truck, ExternalLink, Sparkles, Plus, Users } from 'lucide-react';
+import { X, Send, Package, HelpCircle, Truck, ExternalLink, Sparkles, Plus, Users, ChevronDown, ChevronUp, ListChecks } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { usarCarrito } from '@/app/datoscarro/estadocarro';
 import { supabase } from '@/src/lib/supabase';
+import { PREGUNTAS_RAPIDAS_CLIENTE } from '@/src/lib/chatbot/preguntasRapidasCliente';
 import Link from 'next/link';
 import { Blobatar } from '@blobatar/react';
 import { useGaze } from '@blobatar/react/gaze';
@@ -182,6 +183,7 @@ function formatearMensajeRico(texto: string, esUsuario: boolean): React.ReactNod
 export default function ChatFlotante() {
     const [abierto, setAbierto] = useState(false);
     const [input, setInput] = useState('');
+    const [panelPreguntasAbierto, setPanelPreguntasAbierto] = useState(false);
     const [sessionToken, setSessionToken] = useState<string | null>(null);
     const [conversacionId, setConversacionId] = useState<string>('');
     const scrollRef = useRef<HTMLDivElement>(null);
@@ -279,6 +281,7 @@ export default function ChatFlotante() {
     const handleQuickQuestion = (texto: string) => {
         if (isLoading) return;
         sendMessage({ text: texto });
+        setPanelPreguntasAbierto(false);
     };
 
     // En móvil el chat ocupa toda la pantalla: se bloquea el scroll de la página detrás
@@ -406,8 +409,47 @@ export default function ChatFlotante() {
                         )}
                     </div>
 
+                    {/* Panel de preguntas rápidas (solo cliente) */}
+                    {!modoBackoffice && panelPreguntasAbierto && (
+                        <div className="max-h-44 overflow-y-auto border-t border-stone-200/70 bg-white px-3 py-2.5 space-y-2.5">
+                            {PREGUNTAS_RAPIDAS_CLIENTE.map((grupo) => (
+                                <div key={grupo.titulo}>
+                                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#8C7762] mb-1">{grupo.titulo}</p>
+                                    <div className="flex flex-wrap gap-1.5">
+                                        {grupo.preguntas.map((pregunta) => (
+                                            <button
+                                                key={pregunta}
+                                                type="button"
+                                                disabled={isLoading}
+                                                onClick={() => handleQuickQuestion(pregunta)}
+                                                className="text-[11px] text-left bg-[#f8f3e9] border border-stone-200 hover:border-[#7c6b53] text-stone-700 px-2.5 py-1 rounded-full transition-colors disabled:opacity-50"
+                                            >
+                                                {pregunta}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            ))}
+                            <Link href="/terminos" className="inline-block text-[11px] font-semibold text-[#314235] underline underline-offset-4">
+                                Leer Términos y Condiciones completos
+                            </Link>
+                        </div>
+                    )}
+
                     {/* Botones de acción rápida */}
                     <div className="px-3 py-2 bg-stone-50 border-t border-stone-200/70 flex gap-1.5 overflow-x-auto no-scrollbar">
+                        {!modoBackoffice && (
+                            <button
+                                type="button"
+                                onClick={() => setPanelPreguntasAbierto((v) => !v)}
+                                aria-expanded={panelPreguntasAbierto}
+                                className="text-[11px] bg-[#7c6b53] text-white hover:bg-[#65573f] px-2.5 py-1 rounded-full whitespace-nowrap flex items-center gap-1 transition-colors"
+                            >
+                                <ListChecks className="w-3 h-3" />
+                                Preguntas frecuentes
+                                {panelPreguntasAbierto ? <ChevronDown className="w-3 h-3" /> : <ChevronUp className="w-3 h-3" />}
+                            </button>
+                        )}
                         {(!modoBackoffice ? ACCIONES_CLIENTE : rolId === 1 ? ACCIONES_BACKOFFICE : ACCIONES_EDITOR).map((a) => {
                             const Icono = ICONOS_ACCION[a.icono];
                             return (

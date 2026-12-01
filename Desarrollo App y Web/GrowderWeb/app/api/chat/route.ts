@@ -55,7 +55,7 @@ const PRESET_CONOCIMIENTO_WEB = `
 - **Precios e Impuestos:** Todos los precios publicados en la web están en Pesos Chilenos (CLP) e **incluyen IVA (19%)**.
 - **Medios de Pago:** Aceptamos tarjetas de débito y crédito vía Webpay Plus, y pagos con Mercado Pago.
 - **Seguimiento de Compras:** Todo pedido genera un código único con formato **SM-XXXXXX**. El cliente puede ver el detalle completo en la sección [Mis Compras](/mis-compras).
-- **Garantía y Devoluciones:** Si un producto llega con fallas de fábrica o daños de transporte, el cliente puede reportarlo dentro de los primeros 10 días desde la recepción para gestionar cambio o reembolso.
+- **Cambios, devoluciones y reembolsos:** Si el producto llega con fallas o hay algún problema con el pedido, el cliente puede pedir la devolución del producto o del dinero escribiendo a growderinc@gmail.com con su número de pedido y el motivo. El reembolso se realiza en un máximo de 15 días hábiles, al mismo medio de pago. Los Términos y Condiciones completos están en [Términos y Condiciones](/terminos).
 - **Consejo Matero (Curado de mates):** Para mates de calabaza natural, se recomienda llenarlo con yerba húmeda (usada) y agua tibia durante 24 horas, raspar suavemente el interior con una cuchara para retirar el hollejo leñoso y repetir el proceso 2 veces antes del primer uso. Los mates de acero inoxidable, vidrio o cerámica no requieren curado.
 `;
 

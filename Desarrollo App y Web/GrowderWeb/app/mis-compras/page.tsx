@@ -545,6 +545,9 @@ function MisComprasContent() {
       <footer className="w-full border-t border-stone-200/80 bg-white mt-16 py-6 text-center text-xs text-stone-500">
         <p className="font-semibold text-stone-700">SuMateCL • Mates y Accesorios Artesanales</p>
         <p className="text-[11px] text-stone-400 mt-1">Despachos seguros a todo Chile con tarifa fija de $2.650</p>
+        <Link href="/terminos" className="mt-2 inline-block text-[11px] font-semibold text-stone-500 underline underline-offset-4 hover:text-[#314235]">
+          Términos y Condiciones
+        </Link>
       </footer>
     </div>
   );

@@ -1919,6 +1919,13 @@ function ContenidoHome() {
             </p>
           </div>
 
+          <Link
+            href="/terminos"
+            className="text-xs font-semibold text-stone-500 underline-offset-4 transition hover:text-[#314235] hover:underline"
+          >
+            Términos y Condiciones
+          </Link>
+
           {isAdminLocal && (
             <Link
               href="/admin"
