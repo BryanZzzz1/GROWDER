@@ -201,9 +201,10 @@ Las variables necesarias para las pruebas se describen en el [README de QA](Grow
 
 | Integrante | Rol |
 | :--- | :--- |
-| _Nombre y apellido_ | _Rol en el proyecto_ |
-| _Nombre y apellido_ | _Rol en el proyecto_ |
-| _Nombre y apellido_ | _Rol en el proyecto_ |
+| Ignacio Manríquez | Líder técnico / Arquitecto |
+| Byran Silva | Backend Developer Senior |
+| Matias Medina | Frontend Developer Senior |
+| Matias Rios | QA / Tester |
 
 **Institución:** _completar_ · **Carrera:** _completar_ · **Docente guía:** _completar_ · **Año:** 2026
 
@@ -217,6 +218,8 @@ Las variables necesarias para las pruebas se describen en el [README de QA](Grow
 ---
 
 <div align="center">
+</div>
+
 
 Hecho con 🧉 para SuMateCL
 
