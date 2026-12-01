@@ -11,6 +11,9 @@ import { supabase } from "@/src/lib/supabase";
 
 type EstadoPedido =
   | "pendiente"
+  | "pagado"
+  | "cancelado"
+  | "rechazado"
   | "preparando"
   | "en transporte"
   | "en despacho"
@@ -318,6 +321,63 @@ const estadosVisuales: Record<
     etiqueta: "Entrega pendiente",
     icono: iconoAlerta,
   },
+
+  pagado: {
+    titulo: "Pago confirmado",
+    subtitulo: "El pago de la compra fue aprobado",
+    descripcion:
+      "El pago fue confirmado correctamente. El pedido está listo para que bodega comience su preparación.",
+
+    contenedor:
+      "border-[#ded6c8] bg-[#f8f4ec]",
+    iconoContenedor:
+      "bg-[#8c7762] text-white",
+    tituloColor: "text-[#2d2a23]",
+    descripcionColor: "text-stone-600",
+    etiquetaColor:
+      "bg-white/80 text-[#8c7762] border-[#ded6c8]",
+
+    etiqueta: "Pagado",
+    icono: iconoCaja,
+  },
+
+  cancelado: {
+    titulo: "Pedido cancelado",
+    subtitulo: "Este pedido fue cancelado",
+    descripcion:
+      "El pedido fue cancelado (por el cliente, por expiración del tiempo de pago o por el equipo). Las unidades volvieron al stock. No se debe preparar ni despachar.",
+
+    contenedor:
+      "border-stone-300 bg-stone-100",
+    iconoContenedor:
+      "bg-stone-600 text-white",
+    tituloColor: "text-stone-900",
+    descripcionColor: "text-stone-600",
+    etiquetaColor:
+      "border-stone-300 bg-white/80 text-stone-700",
+
+    etiqueta: "Cancelado",
+    icono: iconoAlerta,
+  },
+
+  rechazado: {
+    titulo: "Pago rechazado",
+    subtitulo: "El pago de este pedido fue rechazado",
+    descripcion:
+      "La pasarela de pago rechazó la transacción. El pedido no se debe preparar ni despachar.",
+
+    contenedor:
+      "border-red-300 bg-red-50",
+    iconoContenedor:
+      "bg-red-600 text-white",
+    tituloColor: "text-red-950",
+    descripcionColor: "text-red-800",
+    etiquetaColor:
+      "border-red-200 bg-white/80 text-red-700",
+
+    etiqueta: "Rechazado",
+    icono: iconoAlerta,
+  },
 };
 
 function indiceNormal(
@@ -325,6 +385,9 @@ function indiceNormal(
 ): number {
   switch (estado) {
     case "pendiente":
+    case "pagado":
+    case "cancelado":
+    case "rechazado":
       return 0;
 
     case "preparando":
@@ -438,6 +501,10 @@ export default function SeguimientoPedidoPage() {
   const indiceActual = pedido
     ? indiceNormal(pedido.estado)
     : 0;
+
+  const pedidoNoValido =
+    pedido?.estado === "cancelado" ||
+    pedido?.estado === "rechazado";
 
   const problemaStock =
     pedido?.estado ===
@@ -633,7 +700,7 @@ export default function SeguimientoPedidoPage() {
               </article>
 
               {/* PROGRESO PEQUEÑO */}
-              <section className="mt-5 rounded-[28px] border border-stone-200 bg-white p-6 shadow-sm sm:p-8">
+              <section className={`mt-5 rounded-[28px] border border-stone-200 bg-white p-6 shadow-sm sm:p-8 ${pedidoNoValido ? "hidden" : ""}`}>
                 <div className="mb-6">
                   <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#8c7762]">
                     Recorrido del pedido

@@ -2,6 +2,7 @@ import { createOpenAI } from '@ai-sdk/openai';
 import { streamText, tool, stepCountIs } from 'ai';
 import { z } from 'zod';
 import { createClient } from '@supabase/supabase-js';
+import faqCliente from '@/src/lib/chatbot/faqCliente.json';
 
 const supabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -52,11 +53,22 @@ const PRESET_CONOCIMIENTO_WEB = `
 === 🌐 CONOCIMIENTO BASE POR DEFECTO DE LA WEB (PRESET SUMATECL) ===
 - **Despachos y Envíos:** Costo fijo de **$2.650 CLP** a todo Chile continental. No menciones empresas de transporte específicas: el despacho lo coordina SuMateCL. El plazo estimado de preparación es de 24 a 48 horas hábiles y la entrega toma entre 2 a 5 días hábiles según la región.
 - **Precios e Impuestos:** Todos los precios publicados en la web están en Pesos Chilenos (CLP) e **incluyen IVA (19%)**.
-- **Medios de Pago:** Aceptamos tarjetas de débito, crédito (vía Webpay Plus) y transferencia bancaria directa.
+- **Medios de Pago:** Aceptamos tarjetas de débito y crédito vía Webpay Plus, y pagos con Mercado Pago.
 - **Seguimiento de Compras:** Todo pedido genera un código único con formato **SM-XXXXXX**. El cliente puede ver el detalle completo en la sección [Mis Compras](/mis-compras).
 - **Garantía y Devoluciones:** Si un producto llega con fallas de fábrica o daños de transporte, el cliente puede reportarlo dentro de los primeros 10 días desde la recepción para gestionar cambio o reembolso.
 - **Consejo Matero (Curado de mates):** Para mates de calabaza natural, se recomienda llenarlo con yerba húmeda (usada) y agua tibia durante 24 horas, raspar suavemente el interior con una cuchara para retirar el hollejo leñoso y repetir el proceso 2 veces antes del primer uso. Los mates de acero inoxidable, vidrio o cerámica no requieren curado.
 `;
+
+// Preguntas frecuentes del bot de CLIENTE (se edita en src/lib/chatbot/faqCliente.json).
+// Va siempre activo, también cuando hay documentos cargados en Gestión de IA.
+const BLOQUE_FAQ_CLIENTE = `
+=== ❓ PREGUNTAS FRECUENTES OFICIALES (responde con estos datos, adaptando el tono) ===
+${faqCliente.categorias
+    .map((c) => `## ${c.titulo}\n` + c.preguntas.map((q) => `P: ${q.p}\nR: ${q.r}`).join('\n'))
+    .join('\n\n')}
+
+=== 🚫 LO QUE NO PUEDES HACER ===
+${faqCliente.noPuedeResponder.map((x) => `- ${x}`).join('\n')}`;
 
 const ESTADOS_PEDIDO = [
     'pendiente', 'pagado', 'preparando', 'en transporte', 'en despacho', 'recibido',
@@ -246,9 +258,14 @@ Usuario actual: **${NOMBRE_ROL[rolId] ?? 'Desconocido'}** (rol_id ${rolId}).
 1. ÁMBITO EXCLUSIVO: Solo puedes responder consultas vinculadas a **SuMateCL / GrowderWeb**, nuestro catálogo de mates, bombillas, termos, accesorios, cultura/cuidado del mate, precios, stock, rastreo de pedidos (SM-XXXXXX), envíos, pagos y uso de la web/app.
 2. BLOQUEO CORDIAL DE OTROS TEMAS: Si el usuario pregunta sobre cualquier tema ajeno a la tienda (matemáticas, historia, programación, política, recetas de comida, deportes, chistes, etc.), **nunca respondas a esa consulta**. En su lugar, contesta siempre con mucha amabilidad:
    "¡Hola! 🧉 Te agradezco la consulta, pero como asistente exclusivo de **SuMateCL**, solo estoy programado para ayudarte con información de nuestra tienda, productos, envíos o el estado de tus pedidos. ¿Te gustaría ver nuestros mates disponibles o rastrear una compra?"
-3. VERACIDAD: Nunca inventes precios, productos ni estados de pedidos que no estén en la base de datos.`;
+3. VERACIDAD: Nunca inventes precios, productos ni estados de pedidos que no estén en la base de datos.
+4. PRIVACIDAD: Solo puedes dar información de los pedidos del propio usuario con sesión iniciada. Si pide datos de pedidos o personas ajenas, responde EXACTAMENTE con este mensaje (puedes añadir una línea cordial al final):
+   "${faqCliente.respuestaDatosDeOtros}"
+5. PREGUNTAS SOBRE LA TIENDA QUE NO SABES RESPONDER: si la consulta es de la tienda pero la respuesta NO está en las preguntas frecuentes, el conocimiento, el catálogo ni los datos reales de arriba, NO inventes. Responde con este mensaje (puedes ajustar mínimamente la primera frase según la consulta):
+   "${faqCliente.respuestaNoSe}"
+6. Las preguntas frecuentes de arriba tienen prioridad sobre tu conocimiento general; si coinciden con la consulta, usa sus datos.`;
 
-        const systemPromptFinal = `${bloqueIdentidad}${candadoTematico}${bloqueConocimiento}${datosTiempoReal}`;
+        const systemPromptFinal = `${bloqueIdentidad}${candadoTematico}${bloqueConocimiento}${modoBackoffice ? '' : BLOQUE_FAQ_CLIENTE}${datosTiempoReal}`;
 
         // Herramienta de respaldo por si el código viene en otro turno
         const tools = {

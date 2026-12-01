@@ -12,6 +12,9 @@ import { ModalAvisoCalidad } from "./components/ModalAvisoCalidad";
 
 type EstadoPedidoBodega =
   | "pendiente"
+  | "pagado"
+  | "cancelado"
+  | "rechazado"
   | "preparando"
   | "en transporte"
   | "en despacho"
@@ -224,6 +227,15 @@ function obtenerNombreEstado(
     case "pendiente":
       return "Pedido recibido";
 
+    case "pagado":
+      return "Pagado";
+
+    case "cancelado":
+      return "Cancelado";
+
+    case "rechazado":
+      return "Pago rechazado";
+
     case "preparando":
       return "Preparación";
 
@@ -252,7 +264,12 @@ function obtenerClaseEstado(
 ) {
   switch (estado) {
     case "pendiente":
+    case "pagado":
       return "border-amber-200 bg-amber-50 text-amber-800";
+
+    case "cancelado":
+    case "rechazado":
+      return "border-stone-300 bg-stone-100 text-stone-700";
 
     case "preparando":
       return "border-orange-200 bg-orange-50 text-orange-800";

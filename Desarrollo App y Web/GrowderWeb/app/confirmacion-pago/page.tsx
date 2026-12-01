@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, Suspense } from 'react';
+import { useState, useEffect, useCallback, useRef, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { usarCarrito } from '@/app/datoscarro/estadocarro';
@@ -37,7 +37,7 @@ function ConfirmacionPagoContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const codigoURL = searchParams.get('codigo');
-  const { carrito, total, actualizarCantidad, eliminarDelCarrito, limpiarCarrito } = usarCarrito();
+  const { carrito, carritoCargado, total, actualizarCantidad, eliminarDelCarrito, limpiarCarrito } = usarCarrito();
   const { usuario, cargando: authCargando } = useAuth();
 
   const [estaAutenticado, setEstaAutenticado] = useState<boolean | null>(null);
@@ -60,6 +60,39 @@ function ConfirmacionPagoContent() {
   const [instrucciones, setInstrucciones] = useState('');
 
   const [metodoPago, setMetodoPago] = useState<'mercadopago' | 'webpay'>('webpay');
+
+  // Borrador del formulario: sobrevive a recargas de la página (sessionStorage)
+  const CLAVE_BORRADOR = 'sumate_checkout_borrador';
+  const borradorRestaurado = useRef(false);
+
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem(CLAVE_BORRADOR);
+      if (raw) {
+        const b = JSON.parse(raw);
+        if (b.nombre) setNombre(b.nombre);
+        if (b.email) setEmail(b.email);
+        if (b.telefono) setTelefono(b.telefono);
+        if (b.region) setRegion(b.region);
+        if (b.comuna) setComuna(b.comuna);
+        if (b.direccion) setDireccion(b.direccion);
+        if (b.depto) setDepto(b.depto);
+        if (b.instrucciones) setInstrucciones(b.instrucciones);
+        if (b.metodoPago === 'mercadopago' || b.metodoPago === 'webpay') setMetodoPago(b.metodoPago);
+      }
+    } catch {}
+    borradorRestaurado.current = true;
+  }, []);
+
+  useEffect(() => {
+    if (!borradorRestaurado.current) return;
+    try {
+      sessionStorage.setItem(
+        CLAVE_BORRADOR,
+        JSON.stringify({ nombre, email, telefono, region, comuna, direccion, depto, instrucciones, metodoPago })
+      );
+    } catch {}
+  }, [nombre, email, telefono, region, comuna, direccion, depto, instrucciones, metodoPago]);
   const [procesandoPago, setProcesandoPago] = useState(false);
 
   const [mostrarModalExito, setMostrarModalExito] = useState(false);
@@ -181,8 +214,11 @@ function ConfirmacionPagoContent() {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = supabase.auth.onAuthStateChange((event, session) => {
       if (!montado) return;
+      // Al volver a la pestaña puede llegar un evento con sesión nula transitoria:
+      // solo se considera cierre de sesión real el evento SIGNED_OUT.
+      if (!session?.user && event !== 'SIGNED_OUT') return;
       if (session?.user) {
         setEstaAutenticado(true);
         if (session.user.email) setEmail(session.user.email);
@@ -420,7 +456,7 @@ function ConfirmacionPagoContent() {
     }
   };
 
-  if (estaAutenticado === null) {
+  if (estaAutenticado === null || !carritoCargado) {
     return (
       <div className="min-h-screen bg-[#f8f3e9] flex items-center justify-center">
         <div className="text-center">
