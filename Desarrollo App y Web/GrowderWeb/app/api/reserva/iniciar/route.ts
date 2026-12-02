@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { supabase } from '@/src/lib/supabase';
+import { MINUTOS_RESERVA } from '@/src/lib/precios';
 
 export async function POST(request: Request) {
   try {
@@ -13,7 +14,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const duracionSegundos = 120; // 2 minutos exactos
+    const duracionSegundos = MINUTOS_RESERVA * 60; // duración única definida en src/lib/precios.ts
     const codigoReserva =
       codigoReq || `RES-${Math.floor(100000 + Math.random() * 900000)}`;
     const expiraEn = new Date(Date.now() + duracionSegundos * 1000).toISOString();

@@ -42,7 +42,7 @@ Los paneles /admin y /bodega solo se ven en escritorio (pantalla ≥ 1024px).
 - **Gestión de Pedidos:** abrir un pedido muestra su detalle; se cambia el estado, se asigna empresa de transporte y número de guía y hay botón directo a WhatsApp del cliente.
 - **Gestión de IA (menú superior):** /admin/chatbot, donde se editan las directrices del bot (cliente / interno) y se suben documentos PDF/TXT de conocimiento.
 
-**Estados de un pedido (en orden):** pendiente → pagado → preparando → en transporte → en despacho → recibido. Excepciones: problema stock, entrega fallida, cancelado, rechazado. Un pedido "pendiente" por más de 5 minutos se auto-cancela y libera el stock.
+**Estados de un pedido (en orden):** pendiente → pagado → preparando → en transporte → en despacho → recibido. Excepciones: problema stock, entrega fallida, cancelado, rechazado. Un pedido "pendiente" por más de 6 minutos se auto-cancela y libera el stock.
 
 **Panel /bodega:** *inventario* (stock físico, alerta bajo 3 unidades), *pedidos* (buscar por código SM-XXXXXX y pasar de pagado → preparando → en transporte), *estados* y avisos de calidad (fallas: rotura, óxido, hongos, manchas, virola despegada, deformación, mala terminación, otro) que se registran en incidencias con la acción realizada.
 

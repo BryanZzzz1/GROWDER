@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { usarCarrito } from '@/app/datoscarro/estadocarro';
 import { useAuth } from '@/src/lib/context/AuthContext';
 import { supabase } from '@/src/lib/supabase';
-import { COSTO_ENVIO_FIJO, calcularIvaIncluido } from '@/src/lib/precios';
+import { COSTO_ENVIO_FIJO, calcularIvaIncluido, TIEMPO_RESERVA_MS, MINUTOS_RESERVA } from '@/src/lib/precios';
 import { useValidacionRegistro } from '@/app/registro/components/useValidacionRegistro';
 import { MensajeErrorCampo } from '@/app/registro/components/MensajeErrorCampo';
 
@@ -146,7 +146,7 @@ function ConfirmacionPagoContent() {
     if (!pedidoExistente || pedidoExistente.estado !== 'pendiente') return;
 
     const fechaCreacion = new Date(pedidoExistente.created_at).getTime();
-    const expiracion = fechaCreacion + 5 * 60 * 1000;
+    const expiracion = fechaCreacion + TIEMPO_RESERVA_MS;
 
     const interval = setInterval(() => {
       const ahora = Date.now();
@@ -370,7 +370,7 @@ function ConfirmacionPagoContent() {
       if (pedidoExistente) {
         // Doble verificación: comprobar que Date.now() < fechaExpiracion
         const fechaCreacion = new Date(pedidoExistente.created_at).getTime();
-        const expiracion = fechaCreacion + 5 * 60 * 1000;
+        const expiracion = fechaCreacion + TIEMPO_RESERVA_MS;
         if (Date.now() >= expiracion) {
           alert('El tiempo límite para completar el pago ha expirado. Tu reserva fue liberada.');
           setTiempoAgotado(true);
@@ -777,7 +777,7 @@ function ConfirmacionPagoContent() {
               {tiempoAgotado && (
                 <div className="mt-5 p-4 rounded-2xl bg-red-50 border border-red-200 text-red-800 text-center flex flex-col items-center justify-center space-y-2">
                   <span className="text-sm font-bold">Tiempo agotado - Reserva liberada</span>
-                  <p className="text-xs">El límite de 5 minutos para pagar este pedido ha expirado.</p>
+                  <p className="text-xs">El límite de {MINUTOS_RESERVA} minutos para pagar este pedido ha expirado.</p>
                   <button type="button" onClick={handleVolverTienda} className="mt-2 text-xs bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-full transition">Volver a la tienda</button>
                 </div>
               )}

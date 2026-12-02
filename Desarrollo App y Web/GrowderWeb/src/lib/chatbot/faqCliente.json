@@ -89,7 +89,7 @@
         },
         {
           "p": "¿Por qué el pedido se canceló solo?",
-          "r": "Al iniciar el pago, las unidades se reservan por un tiempo limitado (5 minutos). Si el pago no se completa en ese plazo, el pedido se cancela automáticamente y las unidades vuelven al stock. Puedes volver a comprar si aún hay disponibilidad."
+          "r": "Al iniciar el pago, las unidades se reservan por un tiempo limitado (6 minutos). Si el pago no se completa en ese plazo, el pedido se cancela automáticamente y las unidades vuelven al stock. Puedes volver a comprar si aún hay disponibilidad."
         },
         {
           "p": "¿Se guarda mi carrito?",

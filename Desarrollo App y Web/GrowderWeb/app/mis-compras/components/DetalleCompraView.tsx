@@ -3,6 +3,7 @@ import { Pedido } from "@/app/admin/types";
 import { SeguimientoStepper } from "./SeguimientoStepper";
 import { supabase } from "@/src/lib/supabase";
 import { useFotosItems } from "@/src/lib/imagenesProducto";
+import { TIEMPO_RESERVA_MS } from '@/src/lib/precios';
 
 interface DetalleCompraViewProps {
   pedido: Pedido;
@@ -28,7 +29,7 @@ export function DetalleCompraView({
     if (estadoLocal !== 'pendiente') return;
 
     const fechaCreacion = new Date(pedido.created_at).getTime();
-    const expiracion = fechaCreacion + 5 * 60 * 1000;
+    const expiracion = fechaCreacion + TIEMPO_RESERVA_MS;
 
     const interval = setInterval(() => {
       const ahora = Date.now();

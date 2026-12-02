@@ -16,6 +16,7 @@ import { InventarioTab } from "./components/InventarioTab";
 import { ProductoFormTab } from "./components/ProductoFormTab";
 import { RolesTab } from "./components/RolesTab";
 import { PedidosTab } from "./components/pedidos/PedidosTab";
+import { TIEMPO_RESERVA_MS } from '@/src/lib/precios';
 
 interface ProductoRow {
   idproducto: number;
@@ -247,7 +248,7 @@ export default function AdminPage() {
         const pedidosProcesados = data.map((pedido: any) => {
           if (pedido.estado?.toLowerCase() === 'pendiente') {
             const created = new Date(pedido.created_at).getTime();
-            if (now >= created + 5 * 60 * 1000) {
+            if (now >= created + TIEMPO_RESERVA_MS) {
               // Trigger auto-cancel asynchronously
               const autoCancelar = async () => {
                 const { error } = await supabase.rpc('cancelar_pedido', {

@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { MINUTOS_RESERVA } from '@/src/lib/precios';
 
 interface TimerReservaProps {
   segundosRestantes: number;
@@ -14,7 +15,7 @@ interface TimerReservaProps {
 
 export function TimerReserva({
   segundosRestantes,
-  totalSegundos = 120,
+  totalSegundos = MINUTOS_RESERVA * 60,
   estaExpirado,
   cargandoReserva,
   codigoReserva,
@@ -32,7 +33,7 @@ export function TimerReserva({
     Math.min(100, (segundosRestantes / totalSegundos) * 100)
   );
 
-  // Esquema de colores según urgencia (2 minutos = 120s)
+  // Esquema de colores según urgencia (los umbrales son absolutos: últimos 60 s y 30 s)
   const esCritico = segundosRestantes <= 30;
   const esAdvertencia = segundosRestantes > 30 && segundosRestantes <= 60;
 
@@ -151,7 +152,7 @@ export function TimerReserva({
               Tiempo de reserva agotado
             </h3>
             <p className="text-stone-600 text-sm mb-6 leading-relaxed">
-              El límite de 2 minutos para completar tu transacción ha expirado. Por
+              El límite de {MINUTOS_RESERVA} minutos para completar tu transacción ha expirado. Por
               política de disponibilidad, las unidades reservadas han retornado al stock
               general de la tienda.
             </p>

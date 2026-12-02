@@ -8,6 +8,7 @@ import { Pedido } from "@/app/admin/types"; // Importante: Verifica que sea la r
 import { usarCarrito } from "@/app/datoscarro/estadocarro";
 import { CompraCard } from "./components/CompraCard";
 import { DetalleCompraView } from "./components/DetalleCompraView";
+import { TIEMPO_RESERVA_MS } from '@/src/lib/precios';
 
 type FiltroCliente = "todas" | "por_recibir" | "entregadas";
 
@@ -77,7 +78,7 @@ function MisComprasContent() {
         const comprasProcesadas = data.map((pedido: any) => {
           if (pedido.estado?.toLowerCase() === 'pendiente') {
             const created = new Date(pedido.created_at).getTime();
-            if (now >= created + 5 * 60 * 1000) {
+            if (now >= created + TIEMPO_RESERVA_MS) {
               // Trigger auto-cancel asynchronously
               const autoCancelar = async () => {
                 const { error } = await supabase.rpc('cancelar_pedido', {
